@@ -43,7 +43,7 @@ export function Component() {
   return (
     <>
       <title>Contribute · BridgeAccess</title>
-      <PageHeader title="Contribute" subtitle="Share your learning materials with the community." />
+      <PageHeader compact title="Share your learning materials." />
 
       {/* Still opens offline: the form keeps a draft, and its Create button explains the wait (FR-5.9). */}
       <Link

@@ -16,7 +16,7 @@ export function Component() {
   return (
     <>
       <title>Bookmarks · BridgeAccess</title>
-      <PageHeader title="Bookmarks" subtitle="Packages you saved for later." />
+      <PageHeader compact title="Packages you saved for later." />
 
       {bookmarks.status === 'loading' && (
         <div className="package-list" role="status" aria-label="Loading bookmarks">

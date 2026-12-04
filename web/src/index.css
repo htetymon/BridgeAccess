@@ -278,11 +278,11 @@ p {
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  margin-bottom: 4px;
+  margin-bottom: 20px;
 }
 
 .page-header__top .icon-button {
-  margin: 0 0 0 -10px;
+  margin: 0 -6px 0 -10px;
 }
 
 .page-header__top .theme-toggle {
@@ -294,7 +294,10 @@ p {
   line-height: 1.2;
 }
 
-.page-header--home h1 {
+/* Home and tab screens: one short sentence (keep it to ~32 characters) on a single line,
+   scaling down with the viewport so it fits a 360px phone. */
+.page-header--home h1,
+.page-header--compact h1 {
   font-size: clamp(1rem, 4.7vw, 1.25rem);
   white-space: nowrap;
 }
@@ -360,14 +363,22 @@ p {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 28px;
+  min-width: 0;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--color-ink);
 }
 
-.brand__theme {
+/* Home: logo + wordmark on the left, theme toggle on the right. */
+.brand-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.brand-bar .theme-toggle {
   margin-left: auto;
 }
 
@@ -637,9 +648,23 @@ p {
   outline-color: #fff;
 }
 
-/* Phones: drop the quick-action chevrons so "Contribute" fits; the whole card is still the
-   tap target. Small phones (360px class) also get a tighter gutter. */
+/* Phones: a two-column card is too narrow for icon + "Contribute" side by side, so stack the
+   icon above the label (giving the label the full card width) and drop the chevron; the whole
+   card is still the tap target. Small phones (360px class) also get a tighter gutter. */
 @media (max-width: 429px) {
+  .quick-action {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .quick-action__label {
+    flex: none;
+    width: 100%;
+  }
+
   .quick-action > svg:last-child {
     display: none;
   }

@@ -22,7 +22,7 @@ export function Component() {
   return (
     <>
       <title>Learn · BridgeAccess</title>
-      <PageHeader title="Learn" subtitle="Study and manage your learning packages." />
+      <PageHeader compact title="Study and manage your packages." />
 
       <Section title="Continue Learning" seeAllTo="/learn/continue" empty="Packages you start will appear here.">
         {continuing.status === 'loading' ? (

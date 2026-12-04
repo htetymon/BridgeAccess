@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { BookIcon, ChevronRightIcon, UploadIcon } from '../components/Icons'
+import Brand from '../components/Brand'
 import LocalPackageCard from '../components/LocalPackageCard'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
 import Section from '../components/Section'
@@ -26,12 +27,9 @@ export function Component() {
   return (
     <>
       <title>BridgeAccess</title>
-      <div className="brand">
-        <BookIcon filled size={28} />
-        <span>
-          Bridge<span className="brand__accent">Access</span>
-        </span>
-        <ThemeToggle className="brand__theme" />
+      <div className="brand-bar">
+        <Brand />
+        <ThemeToggle />
       </div>
 
       <header className="page-header page-header--home">
