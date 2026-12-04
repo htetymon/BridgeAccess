@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: bridgeaccess-api
+    name: bridgeaccess
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
