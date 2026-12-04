@@ -2,6 +2,9 @@ services:
   - type: web
     name: bridgeaccess
     runtime: docker
+    # Gemini rejects requests from some server locations ("User location is not supported").
+    # Oregon (US) is a supported location; region cannot be changed after the service exists.
+    region: oregon
     dockerfilePath: ./Dockerfile
     dockerContext: .
     branch: main
