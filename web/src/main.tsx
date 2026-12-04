@@ -4,8 +4,11 @@ import { RouterProvider } from 'react-router/dom'
 import { router } from './router'
 import { getDeviceId } from './lib/deviceId'
 import { startSync } from './lib/sync'
+import { initTheme } from './lib/theme'
 import './index.css'
 
+// Apply the saved (or system) theme before the first render.
+initTheme()
 // Create (or load) the anonymous device ID on launch, before any request needs it.
 getDeviceId()
 // Send anything queued while offline, and keep sending as changes are made (FR-8.2).

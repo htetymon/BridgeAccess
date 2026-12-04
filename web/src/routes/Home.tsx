@@ -3,6 +3,7 @@ import { BookIcon, ChevronRightIcon, UploadIcon } from '../components/Icons'
 import LocalPackageCard from '../components/LocalPackageCard'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
 import Section from '../components/Section'
+import ThemeToggle from '../components/ThemeToggle'
 import { useExplorePreview } from '../lib/explorePreview'
 import { continueLearning, recentDownloads } from '../lib/localLibrary'
 import { useLiveQuery } from '../lib/useLiveQuery'
@@ -30,19 +31,27 @@ export function Component() {
         <span>
           Bridge<span className="brand__accent">Access</span>
         </span>
+        <ThemeToggle className="brand__theme" />
       </div>
 
-      <header className="page-header">
+      <header className="page-header page-header--home">
         <h1>What would you like to do today?</h1>
-        <p className="page-header__subtitle">Downloaded lessons work without a connection.</p>
       </header>
 
       <div className="quick-actions">
         <Link to="/learn" className="quick-action quick-action--learn">
-          <BookIcon /> <span>Learn</span> <ChevronRightIcon size={18} />
+          <span className="quick-action__icon">
+            <BookIcon />
+          </span>
+          <span className="quick-action__label">Learn</span>
+          <ChevronRightIcon size={18} />
         </Link>
         <Link to="/contribute" className="quick-action quick-action--contribute">
-          <UploadIcon /> <span>Contribute</span> <ChevronRightIcon size={18} />
+          <span className="quick-action__icon">
+            <UploadIcon />
+          </span>
+          <span className="quick-action__label">Contribute</span>
+          <ChevronRightIcon size={18} />
         </Link>
       </div>
 

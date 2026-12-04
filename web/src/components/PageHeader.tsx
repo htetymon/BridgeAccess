@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router'
 import { ChevronLeftIcon } from './Icons'
+import ThemeToggle from './ThemeToggle'
 
 type Props = {
   title: string
@@ -20,11 +21,14 @@ export default function PageHeader({ title, subtitle, back }: Props) {
 
   return (
     <header className="page-header">
-      {back && (
-        <button type="button" className="icon-button" onClick={goBack} aria-label="Back">
-          <ChevronLeftIcon />
-        </button>
-      )}
+      <div className="page-header__top">
+        {back && (
+          <button type="button" className="icon-button" onClick={goBack} aria-label="Back">
+            <ChevronLeftIcon />
+          </button>
+        )}
+        <ThemeToggle />
+      </div>
       <h1>{title}</h1>
       {subtitle && <p className="page-header__subtitle">{subtitle}</p>}
     </header>

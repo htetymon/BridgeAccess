@@ -192,3 +192,16 @@ export const EditIcon = (p: IconProps) => (
     <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
   </Svg>
 )
+
+export const SunIcon = (p: IconProps) => (
+  <Svg {...p} filled={false}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+  </Svg>
+)
+
+export const MoonIcon = (p: IconProps) => (
+  <Svg {...p} filled={false}>
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </Svg>
+)
