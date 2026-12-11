@@ -58,8 +58,32 @@ class DeviceIdFilterTest {
 			.andExpect(status().isOk());
 	}
 
+	@Test
+	void allowsImageReadWithoutDeviceId() throws Exception {
+		mockMvc.perform(get(IMAGE_PATH)).andExpect(status().isOk());
+	}
+
+	@Test
+	void stillRequiresDeviceIdForOtherPackageRoutes() throws Exception {
+		mockMvc.perform(get(IMAGE_PATH + "/extra"))
+			.andExpect(status().isBadRequest())
+			.andExpect(content().string(containsString("INVALID_DEVICE_ID")));
+	}
+
+	private static final String IMAGE_PATH = "/api/v1/packages/e3c578ef-4969-450c-ab39-1358cb438095/images/4977e818-7618-421f-9ba8-b2f5a2786099";
+
 	@RestController
 	static class StubController {
+
+		@GetMapping("/api/v1/packages/{packageId}/images/{imageId}")
+		String image() {
+			return "bytes";
+		}
+
+		@GetMapping("/api/v1/packages/{packageId}/images/{imageId}/extra")
+		String extra(@RequestAttribute(DeviceIdFilter.REQUEST_ATTRIBUTE) UUID deviceId) {
+			return deviceId.toString();
+		}
 
 		@GetMapping("/api/v1/ping")
 		String ping(@RequestAttribute(DeviceIdFilter.REQUEST_ATTRIBUTE) UUID deviceId) {

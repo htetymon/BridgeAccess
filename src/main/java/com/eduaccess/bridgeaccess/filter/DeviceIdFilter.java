@@ -2,6 +2,7 @@ package com.eduaccess.bridgeaccess.filter;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,8 +21,8 @@ import com.eduaccess.bridgeaccess.error.ErrorCode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Requires a valid anonymous device UUID on every API request except the health check
- * (FR-1.3). The parsed value is exposed as a request attribute for controllers.
+ * Requires a valid anonymous device UUID on every API request except the health check and
+ * package image reads (FR-1.3). The parsed value is exposed as a request attribute for controllers.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
@@ -33,6 +34,9 @@ public class DeviceIdFilter extends OncePerRequestFilter {
 	private static final String API_PREFIX = "/api/v1";
 	private static final String HEALTH_PATH = "/api/v1/health";
 
+	private static final Pattern IMAGE_PATH = Pattern
+		.compile("/api/v1/packages/[0-9a-fA-F-]{36}/images/[0-9a-fA-F-]{36}");
+
 	private final ObjectMapper objectMapper;
 
 	public DeviceIdFilter(ObjectMapper objectMapper) {
@@ -43,7 +47,8 @@ public class DeviceIdFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
 		String path = pathWithinApplication(request);
-		if (!isApiRequest(path) || CorsUtils.isPreFlightRequest(request) || HEALTH_PATH.equals(path)) {
+		if (!isApiRequest(path) || CorsUtils.isPreFlightRequest(request) || HEALTH_PATH.equals(path)
+				|| isImageRead(request, path)) {
 			filterChain.doFilter(request, response);
 			return;
 		}
@@ -56,6 +61,16 @@ public class DeviceIdFilter extends OncePerRequestFilter {
 
 		request.setAttribute(REQUEST_ATTRIBUTE, deviceId);
 		filterChain.doFilter(request, response);
+	}
+
+	/**
+	 * GET of a package image. Browsers load these through {@code <img src>}, which cannot
+	 * send the device header, and the response holds no per-device data. Still rate limited
+	 * per IP address.
+	 */
+	private boolean isImageRead(HttpServletRequest request, String path) {
+		return ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+				&& IMAGE_PATH.matcher(path).matches();
 	}
 
 	private boolean isApiRequest(String path) {
