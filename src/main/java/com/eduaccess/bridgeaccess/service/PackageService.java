@@ -38,7 +38,7 @@ public class PackageService {
 
 	/** Raw query parameters of {@code GET /packages}; validated by {@link #listPublished}. */
 	public record ListParams(String q, String subject, String resourceType, String packageType, String sort,
-			boolean excludeMine, Integer limit, String cursor) {
+			boolean excludeMine, boolean excludeDownloaded, Integer limit, String cursor) {
 	}
 
 	private final CatalogueRepository repository;
@@ -89,7 +89,7 @@ public class PackageService {
 		String searchText = search == null ? null : search.toLowerCase(Locale.ROOT);
 		// Fetch one extra row to learn whether another page exists.
 		List<PackageSummary> rows = repository.findFeed(new FeedQuery(deviceId, searchText, subject, resourceType,
-				packageType, params.excludeMine(), after, limit + 1));
+				packageType, params.excludeMine(), params.excludeDownloaded(), after, limit + 1));
 
 		if (rows.size() <= limit) {
 			return new PageResponse<>(rows, null);

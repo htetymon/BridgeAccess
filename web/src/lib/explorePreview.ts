@@ -37,7 +37,7 @@ export function savePreview(items: PackageSummary[]) {
 }
 
 export function useExplorePreview(): ExplorePreview {
-  const list = usePackageList({}, PREVIEW_SIZE)
+  const list = usePackageList({ excludeDownloaded: true }, PREVIEW_SIZE)
   const online = useOnline()
   const { status, items, retry } = list
 

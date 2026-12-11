@@ -1,4 +1,4 @@
-import type { ListPackagesParams, PackageType, ResourceType, Subject } from './api/packages'
+import type { ListPackagesParams, PackageSummary, PackageType, ResourceType, Subject } from './api/packages'
 
 /**
  * Explore's search, filters and sort (FR-4.1, FR-4.2), kept in the URL query string so Back,
@@ -60,14 +60,26 @@ export function searchTerm(q: string): string | undefined {
   return term.length >= MIN_QUERY ? term.slice(0, MAX_QUERY) : undefined
 }
 
-/** GET /packages filters for a view. */
+/** GET /packages filters for a view. Explore never lists packages already downloaded. */
 export function toListParams(view: ExploreView): Omit<ListPackagesParams, 'limit' | 'cursor'> {
   return {
     q: searchTerm(view.q),
     subject: view.subject,
     resourceType: view.resourceType,
     packageType: view.packageType,
+    excludeDownloaded: true,
   }
+}
+
+/**
+ * Explore shows only packages that are not on this device yet. Checks the server's record and
+ * this device's store, so a download is hidden immediately even before its server sync.
+ */
+export function excludeDownloadedPackages(
+  items: readonly PackageSummary[],
+  downloadedIds: ReadonlySet<string>,
+): PackageSummary[] {
+  return items.filter((pkg) => !pkg.isDownloaded && !downloadedIds.has(pkg.id))
 }
 
 export function activeFilterCount(view: ExploreView): number {

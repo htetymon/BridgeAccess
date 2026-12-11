@@ -178,6 +178,7 @@ List published packages. Screens: Home (Explore preview), Explore and Download, 
 | `packageType` | enum | none | `text_only` or `with_visual`. |
 | `sort` | enum | `latest_published` | Only `latest_published` in the MVP. |
 | `excludeMine` | boolean | `false` | Hide packages contributed by this device. |
+| `excludeDownloaded` | boolean | `false` | Hide packages this device has already downloaded. |
 | `limit` | integer | 20 | 1 to 50. |
 | `cursor` | string | none | From `nextCursor`. |
 

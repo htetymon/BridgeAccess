@@ -79,6 +79,7 @@ class PackageControllerTest {
 		assertThat(query.fetchSize()).isEqualTo(21);
 		assertThat(query.after()).isNull();
 		assertThat(query.excludeMine()).isFalse();
+		assertThat(query.excludeDownloaded()).isFalse();
 	}
 
 	@Test
@@ -92,6 +93,7 @@ class PackageControllerTest {
 			.param("packageType", "with_visual")
 			.param("sort", "latest_published")
 			.param("excludeMine", "true")
+			.param("excludeDownloaded", "true")
 			.param("limit", "3")).andExpect(status().isOk());
 
 		FeedQuery query = capturedQuery();
@@ -100,6 +102,7 @@ class PackageControllerTest {
 		assertThat(query.resourceType()).isEqualTo("text");
 		assertThat(query.packageType()).isEqualTo("with_visual");
 		assertThat(query.excludeMine()).isTrue();
+		assertThat(query.excludeDownloaded()).isTrue();
 		assertThat(query.fetchSize()).isEqualTo(4);
 	}
 

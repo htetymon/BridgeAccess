@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { activeFilterCount, noResultsMessage, readView, searchTerm, toListParams, writeView } from './explore'
+import type { PackageSummary } from './api/packages'
+import {
+  activeFilterCount,
+  excludeDownloadedPackages,
+  noResultsMessage,
+  readView,
+  searchTerm,
+  toListParams,
+  writeView,
+} from './explore'
 
 describe('readView / writeView', () => {
   it('round-trips a full view', () => {
@@ -39,13 +48,33 @@ describe('searchTerm', () => {
 })
 
 describe('toListParams', () => {
-  it('maps the view to GET /packages filters', () => {
+  it('maps the view to GET /packages filters and hides downloaded packages', () => {
     expect(toListParams({ q: 'x', subject: 'Health' })).toEqual({
       q: undefined,
       subject: 'Health',
       resourceType: undefined,
       packageType: undefined,
+      excludeDownloaded: true,
     })
+  })
+})
+
+describe('excludeDownloadedPackages', () => {
+  const pkg = (id: string, isDownloaded = false): PackageSummary => ({
+    id,
+    title: id,
+    subject: 'Science',
+    resourceType: 'text',
+    packageType: 'text_only',
+    sizeBytes: 1,
+    publishedAt: '2026-11-08T10:15:00Z',
+    isDownloaded,
+    isOwn: false,
+  })
+
+  it('drops packages the server or this device marks as downloaded', () => {
+    const items = [pkg('keep'), pkg('server-downloaded', true), pkg('local-downloaded')]
+    expect(excludeDownloadedPackages(items, new Set(['local-downloaded'])).map((p) => p.id)).toEqual(['keep'])
   })
 })
 

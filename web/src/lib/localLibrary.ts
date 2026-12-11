@@ -33,6 +33,17 @@ export function progressPercent(packageType: PackageType, completed: readonly Le
   return Math.round((done * 100) / steps.length)
 }
 
+/** Ids of packages fully downloaded on this device, so Explore can leave them out. */
+export async function downloadedPackageIds(store: BridgeAccessDb = appDb): Promise<Set<string>> {
+  const ids = await store.packages.filter((p) => p.downloadStatus === 'downloaded').primaryKeys()
+  return new Set(ids)
+}
+
+/** Opened at least once: a resume point or a completed step. */
+function hasProgress(progress: LocalProgress): boolean {
+  return progress.lastStep !== null || progress.completedSteps.length > 0
+}
+
 /**
  * In-progress packages, latest opened first: opened at least once, not yet Learnt, and still
  * downloaded (a deleted package keeps its progress, but cannot be opened offline).
@@ -42,7 +53,7 @@ export async function continueLearning(limit: number, store: BridgeAccessDb = ap
   const rows = await store.progress
     .orderBy('lastOpenedAt')
     .reverse()
-    .filter((p) => !p.learntAt)
+    .filter((p) => !p.learntAt && hasProgress(p))
     .toArray()
   const packages = await store.packages.bulkGet(rows.map((p) => p.packageId))
   const items: ContinueItem[] = []

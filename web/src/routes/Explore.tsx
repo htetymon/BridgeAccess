@@ -5,6 +5,7 @@ import PageHeader from '../components/PageHeader'
 import { usePackageList } from '../lib/api/usePackageList'
 import {
   activeFilterCount,
+  excludeDownloadedPackages,
   MAX_QUERY,
   MIN_QUERY,
   noResultsMessage,
@@ -17,6 +18,7 @@ import {
   writeView,
   type ExploreView,
 } from '../lib/explore'
+import { useDownloadedPackageIds } from '../lib/useDownloadedPackageIds'
 
 /**
  * Explore and Download Packages (screen 8, FR-4.1, FR-4.2, FR-4.5): the published catalogue
@@ -28,6 +30,8 @@ export function Component() {
   const [params, setParams] = useSearchParams()
   const view = readView(params)
   const list = usePackageList(toListParams(view))
+  const downloaded = useDownloadedPackageIds()
+  const items = excludeDownloadedPackages(list.items, downloaded)
 
   function change(next: Partial<ExploreView>) {
     // replace: adjusting filters is not navigation; Back should leave Explore, not undo a filter.
@@ -106,7 +110,7 @@ export function Component() {
       )}
 
       {(list.status === 'ready' || list.status === 'loadingMore') &&
-        (list.items.length === 0 ? (
+        (items.length === 0 ? (
           <div className="empty-state section-error">
             <p>{noResultsMessage(view)}</p>
             {(filtersActive || view.q.trim()) && (
@@ -122,7 +126,7 @@ export function Component() {
         ) : (
           <>
             <ul className="package-list" aria-label="Packages">
-              {list.items.map((pkg) => (
+              {items.map((pkg) => (
                 <li key={pkg.id}>
                   <PackageCard pkg={pkg} />
                 </li>
@@ -155,9 +159,9 @@ export function Component() {
           : list.status === 'loadingMore'
             ? 'Loading more packages'
             : list.status === 'ready'
-              ? list.items.length === 0
+              ? items.length === 0
                 ? noResultsMessage(view)
-                : `Showing ${list.items.length}${list.hasMore ? ' or more' : ''} packages`
+                : `Showing ${items.length}${list.hasMore ? ' or more' : ''} packages`
               : ''}
       </p>
     </main>

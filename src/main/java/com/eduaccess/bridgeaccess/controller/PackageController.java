@@ -61,9 +61,10 @@ public class PackageController {
 			@RequestParam(required = false) String q, @RequestParam(required = false) String subject,
 			@RequestParam(required = false) String resourceType, @RequestParam(required = false) String packageType,
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "false") boolean excludeMine,
+			@RequestParam(defaultValue = "false") boolean excludeDownloaded,
 			@RequestParam(required = false) Integer limit, @RequestParam(required = false) String cursor) {
 		return packageService.listPublished(deviceId, new PackageService.ListParams(q, subject, resourceType,
-				packageType, sort, excludeMine, limit, cursor));
+				packageType, sort, excludeMine, excludeDownloaded, limit, cursor));
 	}
 
 	/**

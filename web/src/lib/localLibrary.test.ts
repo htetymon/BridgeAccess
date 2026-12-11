@@ -8,6 +8,7 @@ import {
   allDownloads,
   continueLearning,
   deleteDownload,
+  downloadedPackageIds,
   progressPercent,
   recentDownloads,
 } from './localLibrary'
@@ -77,13 +78,40 @@ describe('continueLearning', () => {
       progress('learnt', '2026-11-14T00:00:00.000Z', { learntAt: '2026-11-14T00:00:00.000Z' }),
       progress('gone', '2026-11-13T00:00:00.000Z'),
       progress('newest', '2026-11-12T00:00:00.000Z', { completedSteps: ['summary'] }),
-      progress('older', '2026-11-11T00:00:00.000Z'),
+      progress('older', '2026-11-11T00:00:00.000Z', { lastStep: 'summary' }),
     ])
 
     const items = await continueLearning(1, db)
     expect(items.map((i) => i.pkg.id)).toEqual(['newest'])
     expect(items[0].percent).toBe(33)
     expect((await continueLearning(5, db)).map((i) => i.pkg.id)).toEqual(['newest', 'older'])
+  })
+
+  it('leaves out a package that was never opened or has no completed step', async () => {
+    await db.packages.bulkAdd([
+      pkg('untouched', downloaded('2026-11-10T00:00:00.000Z')),
+      pkg('opened', downloaded('2026-11-10T00:00:00.000Z')),
+      pkg('completed', downloaded('2026-11-10T00:00:00.000Z')),
+    ])
+    await db.progress.bulkAdd([
+      progress('untouched', '2026-11-13T00:00:00.000Z'),
+      progress('opened', '2026-11-12T00:00:00.000Z', { lastStep: 'summary' }),
+      progress('completed', '2026-11-11T00:00:00.000Z', { completedSteps: ['summary'] }),
+    ])
+
+    expect((await continueLearning(5, db)).map((i) => i.pkg.id)).toEqual(['opened', 'completed'])
+  })
+})
+
+describe('downloadedPackageIds', () => {
+  it('returns only fully downloaded packages', async () => {
+    await db.packages.bulkAdd([
+      pkg('done', downloaded('2026-11-10T00:00:00.000Z')),
+      pkg('partial', { downloadStatus: 'downloading' }),
+      pkg('bookmark-only', { bookmarkedAt: '2026-11-10T00:00:00.000Z' }),
+    ])
+
+    expect(await downloadedPackageIds(db)).toEqual(new Set(['done']))
   })
 })
 
@@ -126,7 +154,10 @@ describe('full lists', () => {
 
   it('allContinueLearning has every in-progress download', async () => {
     await db.packages.bulkAdd([pkg('a', downloaded('2026-11-10T00:00:00.000Z')), pkg('b', downloaded('2026-11-10T00:00:00.000Z'))])
-    await db.progress.bulkAdd([progress('a', '2026-11-11T00:00:00.000Z'), progress('b', '2026-11-12T00:00:00.000Z')])
+    await db.progress.bulkAdd([
+      progress('a', '2026-11-11T00:00:00.000Z', { completedSteps: ['summary'] }),
+      progress('b', '2026-11-12T00:00:00.000Z', { lastStep: 'summary' }),
+    ])
 
     expect((await allContinueLearning(db)).map((i) => [i.pkg.id, i.lastOpenedAt])).toEqual([
       ['b', '2026-11-12T00:00:00.000Z'],

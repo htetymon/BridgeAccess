@@ -5,8 +5,10 @@ import LocalPackageCard from '../components/LocalPackageCard'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
 import Section from '../components/Section'
 import ThemeToggle from '../components/ThemeToggle'
+import { excludeDownloadedPackages } from '../lib/explore'
 import { useExplorePreview } from '../lib/explorePreview'
 import { continueLearning, recentDownloads } from '../lib/localLibrary'
+import { useDownloadedPackageIds } from '../lib/useDownloadedPackageIds'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { useOnline } from '../lib/useOnline'
 
@@ -88,7 +90,9 @@ export function Component() {
 
 function ExplorePreviewSection() {
   const preview = useExplorePreview()
+  const downloaded = useDownloadedPackageIds()
   const online = useOnline()
+  const items = preview.status === 'ready' ? excludeDownloadedPackages(preview.items, downloaded) : []
 
   return (
     <Section
@@ -105,7 +109,7 @@ function ExplorePreviewSection() {
             Try again
           </button>
         </div>
-      ) : preview.items.length > 0 ? (
+      ) : items.length > 0 ? (
         <>
           {preview.stale && (
             <p className="section__note">
@@ -113,7 +117,7 @@ function ExplorePreviewSection() {
             </p>
           )}
           <ul className="package-list" aria-label="Explore preview">
-            {preview.items.map((pkg) => (
+            {items.map((pkg) => (
               <li key={pkg.id}>
                 <PackageCard pkg={pkg} />
               </li>

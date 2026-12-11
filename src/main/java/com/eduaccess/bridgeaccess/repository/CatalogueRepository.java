@@ -30,7 +30,7 @@ public class CatalogueRepository {
 
 	/** Filters for the Explore feed. Null fields are not applied. */
 	public record FeedQuery(UUID deviceId, String searchText, String subject, String resourceType,
-			String packageType, boolean excludeMine, FeedCursor after, int fetchSize) {
+			String packageType, boolean excludeMine, boolean excludeDownloaded, FeedCursor after, int fetchSize) {
 	}
 
 	/** Package metadata and text content, before quiz and images are attached. */
@@ -83,6 +83,10 @@ public class CatalogueRepository {
 		}
 		if (query.excludeMine()) {
 			sql.append(" and lp.device_id <> :deviceId");
+		}
+		if (query.excludeDownloaded()) {
+			sql.append(" and not exists (select 1 from app.downloads d where d.package_id = lp.id"
+					+ " and d.device_id = :deviceId and d.status = 'completed' and d.removed_at is null)");
 		}
 		if (query.after() != null) {
 			sql.append(" and (lp.published_at, lp.id) < (:afterPublishedAt, :afterId)");

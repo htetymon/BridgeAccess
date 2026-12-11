@@ -27,6 +27,7 @@ export type ListPackagesParams = {
   resourceType?: ResourceType
   packageType?: PackageType
   excludeMine?: boolean
+  excludeDownloaded?: boolean
   limit?: number
   cursor?: string
 }
