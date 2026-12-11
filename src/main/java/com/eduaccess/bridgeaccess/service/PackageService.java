@@ -34,11 +34,14 @@ public class PackageService {
 			"Other");
 	static final Set<String> RESOURCE_TYPES = Set.of("text", "video");
 	static final Set<String> PACKAGE_TYPES = Set.of("text_only", "with_visual");
-	static final Set<String> SORTS = Set.of("latest_published");
+	static final Set<String> SORTS = Set.of("latest_published", "title_asc");
+	static final Set<String> LEARNT_FILTERS = Set.of("learnt", "not_learnt");
+
+	private static final String DEFAULT_SORT = "latest_published";
 
 	/** Raw query parameters of {@code GET /packages}; validated by {@link #listPublished}. */
 	public record ListParams(String q, String subject, String resourceType, String packageType, String sort,
-			boolean excludeMine, boolean excludeDownloaded, Integer limit, String cursor) {
+			boolean excludeMine, boolean excludeDownloaded, String learnt, Integer limit, String cursor) {
 	}
 
 	private final CatalogueRepository repository;
@@ -66,7 +69,9 @@ public class PackageService {
 		String subject = oneOf("subject", params.subject(), SUBJECTS, errors);
 		String resourceType = oneOf("resourceType", params.resourceType(), RESOURCE_TYPES, errors);
 		String packageType = oneOf("packageType", params.packageType(), PACKAGE_TYPES, errors);
-		oneOf("sort", params.sort(), SORTS, errors);
+		String sort = oneOf("sort", params.sort(), SORTS, errors);
+		String learnt = oneOf("learnt", params.learnt(), LEARNT_FILTERS, errors);
+		sort = sort == null ? DEFAULT_SORT : sort;
 
 		int limit = params.limit() == null ? DEFAULT_LIMIT : params.limit();
 		if (limit < 1 || limit > MAX_LIMIT) {
@@ -80,6 +85,9 @@ public class PackageService {
 			if (after == null) {
 				errors.add(new Detail("cursor", "INVALID_CURSOR", "This page link is no longer valid."));
 			}
+			else if (!matchesSort(after, sort)) {
+				errors.add(new Detail("cursor", "INVALID_CURSOR", "This page link is no longer valid."));
+			}
 		}
 
 		if (!errors.isEmpty()) {
@@ -89,14 +97,16 @@ public class PackageService {
 		String searchText = search == null ? null : search.toLowerCase(Locale.ROOT);
 		// Fetch one extra row to learn whether another page exists.
 		List<PackageSummary> rows = repository.findFeed(new FeedQuery(deviceId, searchText, subject, resourceType,
-				packageType, params.excludeMine(), params.excludeDownloaded(), after, limit + 1));
+				packageType, params.excludeMine(), params.excludeDownloaded(), learnt, sort, after, limit + 1));
 
 		if (rows.size() <= limit) {
 			return new PageResponse<>(rows, null);
 		}
 		List<PackageSummary> page = rows.subList(0, limit);
 		PackageSummary last = page.get(limit - 1);
-		String next = new FeedCursor(last.publishedAt(), last.id()).encode(objectMapper);
+		String next = ("title_asc".equals(sort)
+				? new FeedCursor(null, last.id(), last.title().toLowerCase(Locale.ROOT))
+				: new FeedCursor(last.publishedAt(), last.id())).encode(objectMapper);
 		return new PageResponse<>(List.copyOf(page), next);
 	}
 
@@ -121,6 +131,11 @@ public class PackageService {
 		return new PackageDetail(info.id(), info.title(), head.content().overview(), head.content().keyTakeaways(),
 				info.subject(), info.resourceType(), info.packageType(), info.steps(), info.original(), info.sizeBytes(),
 				images.size(), images.isEmpty() ? null : images.get(0).url(), info.publishedAt(), true);
+	}
+
+	/** A cursor only means something for the sort that issued it. */
+	private static boolean matchesSort(FeedCursor after, String sort) {
+		return "title_asc".equals(sort) ? after.title() != null : after.publishedAt() != null;
 	}
 
 	private static String oneOf(String field, String value, Set<String> allowed, List<Detail> errors) {

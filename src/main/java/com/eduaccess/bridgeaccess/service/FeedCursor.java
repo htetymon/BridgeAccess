@@ -8,18 +8,25 @@ import java.util.UUID;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Keyset position in the Explore feed, ordered by {@code (published_at desc, id desc)}.
- * Encoded as base64url JSON {@code {"p":"<publishedAt>","i":"<id>"}}. Clients treat it as opaque.
+ * Keyset position in the Explore feed. Ordered by {@code (published_at desc, id desc)} or by
+ * {@code (lower(title) asc, id asc)}. Encoded as base64url JSON:
+ * {@code {"p":"<publishedAt>","i":"<id>","t":"<titleKey>"}}. Clients treat it as opaque.
  * {@link Instant#toString()} keeps full (microsecond) precision, so the position round-trips
- * exactly against Postgres {@code timestamptz}.
+ * exactly against Postgres {@code timestamptz}. A title cursor stores no timestamp.
  */
-public record FeedCursor(Instant publishedAt, UUID id) {
+public record FeedCursor(Instant publishedAt, UUID id, String title) {
 
-	private record Payload(String p, String i) {
+	/** Latest-published cursor: {@code title} is null. */
+	public FeedCursor(Instant publishedAt, UUID id) {
+		this(publishedAt, id, null);
+	}
+
+	private record Payload(String p, String i, String t) {
 	}
 
 	public String encode(ObjectMapper mapper) {
-		byte[] json = mapper.writeValueAsBytes(new Payload(publishedAt.toString(), id.toString()));
+		byte[] json = mapper.writeValueAsBytes(
+				new Payload(publishedAt == null ? null : publishedAt.toString(), id.toString(), title));
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(json);
 	}
 
@@ -28,10 +35,17 @@ public record FeedCursor(Instant publishedAt, UUID id) {
 		try {
 			byte[] json = Base64.getUrlDecoder().decode(value);
 			Payload payload = mapper.readValue(new String(json, StandardCharsets.UTF_8), Payload.class);
-			if (payload == null || payload.p() == null || payload.i() == null) {
+			if (payload == null || payload.i() == null) {
 				return null;
 			}
-			return new FeedCursor(Instant.parse(payload.p()), UUID.fromString(payload.i()));
+			UUID id = UUID.fromString(payload.i());
+			if (payload.t() != null) {
+				return new FeedCursor(null, id, payload.t());
+			}
+			if (payload.p() == null) {
+				return null;
+			}
+			return new FeedCursor(Instant.parse(payload.p()), id, null);
 		}
 		catch (RuntimeException ex) {
 			return null;

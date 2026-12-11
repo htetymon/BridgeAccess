@@ -19,15 +19,21 @@ export type PackageSummary = {
   publishedAt: string
   isDownloaded: boolean
   isOwn: boolean
+  isLearnt: boolean
 }
+
+export type Sort = 'latest_published' | 'title_asc'
+export type LearntFilter = 'learnt' | 'not_learnt'
 
 export type ListPackagesParams = {
   q?: string
   subject?: Subject
   resourceType?: ResourceType
   packageType?: PackageType
+  sort?: Sort
   excludeMine?: boolean
   excludeDownloaded?: boolean
+  learnt?: LearntFilter
   limit?: number
   cursor?: string
 }

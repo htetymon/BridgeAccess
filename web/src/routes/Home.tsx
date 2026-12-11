@@ -9,6 +9,7 @@ import { excludeDownloadedPackages } from '../lib/explore'
 import { useExplorePreview } from '../lib/explorePreview'
 import { continueLearning, recentDownloads } from '../lib/localLibrary'
 import { useDownloadedPackageIds } from '../lib/useDownloadedPackageIds'
+import { useLearntPackageIds } from '../lib/useLearntPackageIds'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { useOnline } from '../lib/useOnline'
 
@@ -91,6 +92,7 @@ export function Component() {
 function ExplorePreviewSection() {
   const preview = useExplorePreview()
   const downloaded = useDownloadedPackageIds()
+  const learnt = useLearntPackageIds()
   const online = useOnline()
   const items = preview.status === 'ready' ? excludeDownloadedPackages(preview.items, downloaded) : []
 
@@ -119,7 +121,7 @@ function ExplorePreviewSection() {
           <ul className="package-list" aria-label="Explore preview">
             {items.map((pkg) => (
               <li key={pkg.id}>
-                <PackageCard pkg={pkg} />
+                <PackageCard pkg={pkg} learnt={pkg.isLearnt || learnt.has(pkg.id)} />
               </li>
             ))}
           </ul>

@@ -248,8 +248,8 @@ class UserActivityControllerTest {
 	@Test
 	void bookmarksListCarriesThePackageCard() throws Exception {
 		PackageSummary card = new PackageSummary(PKG, "Renewable Energy Basics", "Science", "video", "with_visual",
-				850_000, T, true, false);
-		PackageSummary card2 = new PackageSummary(PKG2, "Other", "Math", "text", "text_only", 1, T, false, true);
+				850_000, T, true, false, true);
+		PackageSummary card2 = new PackageSummary(PKG2, "Other", "Math", "text", "text_only", 1, T, false, true, false);
 		given(this.bookmarks.findPage(DEVICE, null, null, 2))
 			.willReturn(List.of(new BookmarkView(T, card), new BookmarkView(T.minusSeconds(5), card2)));
 
@@ -259,6 +259,7 @@ class UserActivityControllerTest {
 			.andExpect(jsonPath("$.items[0].package.title").value("Renewable Energy Basics"))
 			.andExpect(jsonPath("$.items[0].package.isDownloaded").value(true))
 			.andExpect(jsonPath("$.items[0].package.isOwn").value(false))
+			.andExpect(jsonPath("$.items[0].package.isLearnt").value(true))
 			.andReturn()
 			.getResponse()
 			.getContentAsString()).getString("nextCursor");

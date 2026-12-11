@@ -65,7 +65,10 @@ public class BookmarkRepository {
 				       (lp.device_id = :deviceId) as is_own,
 				       exists (select 1 from app.downloads d
 				                where d.package_id = lp.id and d.device_id = :deviceId
-				                  and d.status = 'completed' and d.removed_at is null) as is_downloaded
+				                  and d.status = 'completed' and d.removed_at is null) as is_downloaded,
+				       exists (select 1 from app.learning_progress p
+				                where p.package_id = lp.id and p.device_id = :deviceId
+				                  and p.is_learnt) as is_learnt
 				  from app.bookmarks b
 				  join app.learning_packages lp on lp.id = b.package_id
 				 where b.device_id = :deviceId and lp.status = 'published' and lp.deleted_at is null""");
@@ -80,7 +83,7 @@ public class BookmarkRepository {
 						new PackageSummary(rs.getObject("id", UUID.class), rs.getString("title"),
 								rs.getString("subject"), rs.getString("resource_type"), rs.getString("package_type"),
 								rs.getInt("package_size_bytes"), Sql.instant(rs, "published_at"),
-								rs.getBoolean("is_downloaded"), rs.getBoolean("is_own"))));
+								rs.getBoolean("is_downloaded"), rs.getBoolean("is_own"), rs.getBoolean("is_learnt"))));
 	}
 
 }

@@ -28,9 +28,10 @@ import tools.jackson.databind.ObjectMapper;
 @Repository
 public class CatalogueRepository {
 
-	/** Filters for the Explore feed. Null fields are not applied. */
+	/** Filters for the Explore feed. Null fields (and the default sort) are not applied. */
 	public record FeedQuery(UUID deviceId, String searchText, String subject, String resourceType,
-			String packageType, boolean excludeMine, boolean excludeDownloaded, FeedCursor after, int fetchSize) {
+			String packageType, boolean excludeMine, boolean excludeDownloaded, String learnt, String sort,
+			FeedCursor after, int fetchSize) {
 	}
 
 	/** Package metadata and text content, before quiz and images are attached. */
@@ -60,7 +61,10 @@ public class CatalogueRepository {
 				       (lp.device_id = :deviceId) as is_own,
 				       exists (select 1 from app.downloads d
 				                where d.package_id = lp.id and d.device_id = :deviceId
-				                  and d.status = 'completed' and d.removed_at is null) as is_downloaded
+				                  and d.status = 'completed' and d.removed_at is null) as is_downloaded,
+				       exists (select 1 from app.learning_progress p
+				                where p.package_id = lp.id and p.device_id = :deviceId
+				                  and p.is_learnt) as is_learnt
 				  from app.learning_packages lp
 				 where """).append(" ").append(VISIBLE);
 
@@ -88,18 +92,34 @@ public class CatalogueRepository {
 			sql.append(" and not exists (select 1 from app.downloads d where d.package_id = lp.id"
 					+ " and d.device_id = :deviceId and d.status = 'completed' and d.removed_at is null)");
 		}
-		if (query.after() != null) {
-			sql.append(" and (lp.published_at, lp.id) < (:afterPublishedAt, :afterId)");
-			params.addValue("afterPublishedAt", OffsetDateTime.ofInstant(query.after().publishedAt(), ZoneOffset.UTC));
-			params.addValue("afterId", query.after().id());
+		if ("learnt".equals(query.learnt())) {
+			sql.append(" and exists (select 1 from app.learning_progress p where p.package_id = lp.id"
+					+ " and p.device_id = :deviceId and p.is_learnt)");
 		}
-		sql.append(" order by lp.published_at desc, lp.id desc limit :fetchSize");
+		else if ("not_learnt".equals(query.learnt())) {
+			sql.append(" and not exists (select 1 from app.learning_progress p where p.package_id = lp.id"
+					+ " and p.device_id = :deviceId and p.is_learnt)");
+		}
+		boolean byTitle = "title_asc".equals(query.sort());
+		if (query.after() != null) {
+			if (byTitle) {
+				sql.append(" and (lower(lp.title), lp.id) > (:afterTitle, :afterId)");
+				params.addValue("afterTitle", query.after().title()).addValue("afterId", query.after().id());
+			}
+			else {
+				sql.append(" and (lp.published_at, lp.id) < (:afterPublishedAt, :afterId)");
+				params.addValue("afterPublishedAt", OffsetDateTime.ofInstant(query.after().publishedAt(), ZoneOffset.UTC));
+				params.addValue("afterId", query.after().id());
+			}
+		}
+		sql.append(byTitle ? " order by lower(lp.title) asc, lp.id asc limit :fetchSize"
+				: " order by lp.published_at desc, lp.id desc limit :fetchSize");
 
 		return jdbc.query(sql.toString(), params,
 				(rs, i) -> new PackageSummary(rs.getObject("id", UUID.class), rs.getString("title"),
 						rs.getString("subject"), rs.getString("resource_type"), rs.getString("package_type"),
 						rs.getInt("package_size_bytes"), instant(rs, "published_at"), rs.getBoolean("is_downloaded"),
-						rs.getBoolean("is_own")));
+						rs.getBoolean("is_own"), rs.getBoolean("is_learnt")));
 	}
 
 	public Optional<BundleHead> findBundleHead(UUID packageId) {

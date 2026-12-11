@@ -115,7 +115,7 @@ The MVP has no accounts. On first launch the PWA generates a random UUID (`crypt
 | `subject` | `Science`, `Health`, `Math`, `Technology`, `Language`, `History`, `Other` |
 | Learning `step` | `summary` (shown as Details), `key_concepts`, `diagram`, `quiz` |
 | `downloadStatus` | `started`, `completed`, `failed` |
-| Sort | `latest_published` (Explore). Learn lists sort locally. |
+| Sort | `latest_published`, `title_asc` (Explore). Learn lists sort locally. |
 
 **Package type rule.** `with_visual` when the contributor attached at least one image, otherwise `text_only`. The database sets this automatically.
 
@@ -176,11 +176,12 @@ List published packages. Screens: Home (Explore preview), Explore and Download, 
 | `subject` | enum | none | Filter by subject. |
 | `resourceType` | enum | none | `text` or `video`. |
 | `packageType` | enum | none | `text_only` or `with_visual`. |
-| `sort` | enum | `latest_published` | Only `latest_published` in the MVP. |
+| `sort` | enum | `latest_published` | `latest_published` (newest first) or `title_asc` (title A–Z). |
 | `excludeMine` | boolean | `false` | Hide packages contributed by this device. |
 | `excludeDownloaded` | boolean | `false` | Hide packages this device has already downloaded. |
+| `learnt` | enum | none | `learnt` or `not_learnt`, from this device's progress. |
 | `limit` | integer | 20 | 1 to 50. |
-| `cursor` | string | none | From `nextCursor`. |
+| `cursor` | string | none | From `nextCursor`; use it with the same `sort`. |
 
 **200**
 
@@ -196,14 +197,15 @@ List published packages. Screens: Home (Explore preview), Explore and Download, 
       "sizeBytes": 850000,
       "publishedAt": "2026-11-08T10:15:00Z",
       "isDownloaded": false,
-      "isOwn": false
+      "isOwn": false,
+      "isLearnt": false
     }
   ],
   "nextCursor": null
 }
 ```
 
-`isDownloaded` reflects this device's server-side download record (`completed`, not removed). The client's local store is the source of truth offline.
+`isDownloaded` reflects this device's server-side download record (`completed`, not removed). `isLearnt` reflects this device's progress at the time of the request. The client's local store is the source of truth offline.
 
 **Errors:** `400 VALIDATION_FAILED` (bad enum, `q` too short, bad cursor).
 
@@ -580,7 +582,8 @@ Bookmarked packages, newest bookmark first. Query: `limit`, `cursor`.
         "sizeBytes": 850000,
         "publishedAt": "2026-11-08T10:15:00Z",
         "isDownloaded": true,
-        "isOwn": false
+        "isOwn": false,
+        "isLearnt": true
       }
     }
   ],

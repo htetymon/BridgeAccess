@@ -39,6 +39,12 @@ export async function downloadedPackageIds(store: BridgeAccessDb = appDb): Promi
   return new Set(ids)
 }
 
+/** Ids of packages this device marks as Learnt, kept live for the badge on catalogue cards. */
+export async function learntPackageIds(store: BridgeAccessDb = appDb): Promise<Set<string>> {
+  const rows = await store.progress.filter((p) => p.learntAt !== null).toArray()
+  return new Set(rows.map((p) => p.packageId))
+}
+
 /** Opened at least once: a resume point or a completed step. */
 function hasProgress(progress: LocalProgress): boolean {
   return progress.lastStep !== null || progress.completedSteps.length > 0

@@ -12,6 +12,7 @@ const item: PackageSummary = {
   publishedAt: '2026-11-08T10:15:00Z',
   isDownloaded: false,
   isOwn: false,
+  isLearnt: false,
 }
 
 afterEach(() => vi.unstubAllGlobals())

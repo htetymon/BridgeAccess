@@ -1,4 +1,12 @@
-import type { ListPackagesParams, PackageSummary, PackageType, ResourceType, Subject } from './api/packages'
+import type {
+  LearntFilter,
+  ListPackagesParams,
+  PackageSummary,
+  PackageType,
+  ResourceType,
+  Sort,
+  Subject,
+} from './api/packages'
 
 /**
  * Explore's search, filters and sort (FR-4.1, FR-4.2), kept in the URL query string so Back,
@@ -15,8 +23,16 @@ export const PACKAGE_TYPES: readonly { value: PackageType; label: string }[] = [
   { value: 'text_only', label: 'Text only' },
   { value: 'with_visual', label: 'With visual' },
 ]
-/** The server sorts only by newest published in the MVP; the control shows that honestly. */
-export const SORTS = [{ value: 'latest_published', label: 'Latest published' }] as const
+export const SORTS: readonly { value: Sort; label: string }[] = [
+  { value: 'latest_published', label: 'Latest published' },
+  { value: 'title_asc', label: 'Title A–Z' },
+]
+export const DEFAULT_SORT: Sort = 'latest_published'
+
+export const LEARNT_FILTERS: readonly { value: LearntFilter; label: string }[] = [
+  { value: 'learnt', label: 'Learnt' },
+  { value: 'not_learnt', label: 'Not learnt' },
+]
 
 /** Server rules for `q`. */
 export const MIN_QUERY = 2
@@ -27,17 +43,24 @@ export type ExploreView = {
   subject?: Subject
   resourceType?: ResourceType
   packageType?: PackageType
+  sort: Sort
+  /** Undefined means every package, learnt or not. */
+  learnt?: LearntFilter
 }
 
 export function readView(params: URLSearchParams): ExploreView {
   const subject = params.get('subject')
   const resourceType = params.get('resourceType')
   const packageType = params.get('packageType')
+  const sort = params.get('sort')
+  const learnt = params.get('learnt')
   return {
     q: (params.get('q') ?? '').slice(0, MAX_QUERY),
     subject: SUBJECTS.includes(subject as Subject) ? (subject as Subject) : undefined,
     resourceType: RESOURCE_TYPES.some((t) => t.value === resourceType) ? (resourceType as ResourceType) : undefined,
     packageType: PACKAGE_TYPES.some((t) => t.value === packageType) ? (packageType as PackageType) : undefined,
+    sort: SORTS.some((s) => s.value === sort) ? (sort as Sort) : DEFAULT_SORT,
+    learnt: LEARNT_FILTERS.some((f) => f.value === learnt) ? (learnt as LearntFilter) : undefined,
   }
 }
 
@@ -48,6 +71,8 @@ export function writeView(view: ExploreView): URLSearchParams {
   if (view.subject) params.set('subject', view.subject)
   if (view.resourceType) params.set('resourceType', view.resourceType)
   if (view.packageType) params.set('packageType', view.packageType)
+  if (view.sort !== DEFAULT_SORT) params.set('sort', view.sort)
+  if (view.learnt) params.set('learnt', view.learnt)
   return params
 }
 
@@ -67,6 +92,8 @@ export function toListParams(view: ExploreView): Omit<ListPackagesParams, 'limit
     subject: view.subject,
     resourceType: view.resourceType,
     packageType: view.packageType,
+    sort: view.sort,
+    learnt: view.learnt,
     excludeDownloaded: true,
   }
 }
@@ -83,7 +110,7 @@ export function excludeDownloadedPackages(
 }
 
 export function activeFilterCount(view: ExploreView): number {
-  return [view.subject, view.resourceType, view.packageType].filter(Boolean).length
+  return [view.subject, view.resourceType, view.packageType, view.learnt].filter(Boolean).length
 }
 
 /** The empty-result message: says what was searched, so the next step is obvious. */

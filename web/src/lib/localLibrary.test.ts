@@ -9,6 +9,7 @@ import {
   continueLearning,
   deleteDownload,
   downloadedPackageIds,
+  learntPackageIds,
   progressPercent,
   recentDownloads,
 } from './localLibrary'
@@ -112,6 +113,18 @@ describe('downloadedPackageIds', () => {
     ])
 
     expect(await downloadedPackageIds(db)).toEqual(new Set(['done']))
+  })
+})
+
+describe('learntPackageIds', () => {
+  it('returns only packages marked Learnt, including ones no longer downloaded', async () => {
+    await db.progress.bulkAdd([
+      progress('learnt', '2026-11-10T00:00:00.000Z', { learntAt: '2026-11-10T00:00:00.000Z' }),
+      progress('started', '2026-11-10T00:00:00.000Z', { completedSteps: ['summary'] }),
+      progress('deleted-download', '2026-11-10T00:00:00.000Z', { learntAt: '2026-11-11T00:00:00.000Z' }),
+    ])
+
+    expect(await learntPackageIds(db)).toEqual(new Set(['learnt', 'deleted-download']))
   })
 })
 

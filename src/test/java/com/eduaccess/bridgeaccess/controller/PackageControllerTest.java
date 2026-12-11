@@ -72,6 +72,7 @@ class PackageControllerTest {
 			.andExpect(jsonPath("$.items[0].publishedAt").value("2026-11-08T10:15:00.000123Z"))
 			.andExpect(jsonPath("$.items[0].isDownloaded").value(false))
 			.andExpect(jsonPath("$.items[0].isOwn").value(true))
+			.andExpect(jsonPath("$.items[0].isLearnt").value(false))
 			.andExpect(jsonPath("$.nextCursor").value(nullValue()));
 
 		FeedQuery query = capturedQuery();
@@ -80,6 +81,8 @@ class PackageControllerTest {
 		assertThat(query.after()).isNull();
 		assertThat(query.excludeMine()).isFalse();
 		assertThat(query.excludeDownloaded()).isFalse();
+		assertThat(query.learnt()).isNull();
+		assertThat(query.sort()).isEqualTo("latest_published");
 	}
 
 	@Test
@@ -91,9 +94,10 @@ class PackageControllerTest {
 			.param("subject", "Science")
 			.param("resourceType", "text")
 			.param("packageType", "with_visual")
-			.param("sort", "latest_published")
+			.param("sort", "title_asc")
 			.param("excludeMine", "true")
 			.param("excludeDownloaded", "true")
+			.param("learnt", "not_learnt")
 			.param("limit", "3")).andExpect(status().isOk());
 
 		FeedQuery query = capturedQuery();
@@ -103,6 +107,8 @@ class PackageControllerTest {
 		assertThat(query.packageType()).isEqualTo("with_visual");
 		assertThat(query.excludeMine()).isTrue();
 		assertThat(query.excludeDownloaded()).isTrue();
+		assertThat(query.learnt()).isEqualTo("not_learnt");
+		assertThat(query.sort()).isEqualTo("title_asc");
 		assertThat(query.fetchSize()).isEqualTo(4);
 	}
 
@@ -127,6 +133,39 @@ class PackageControllerTest {
 	}
 
 	@Test
+	void titleSortCursorWhenMoreRowsAndItRoundTrips() throws Exception {
+		given(repository.findFeed(any()))
+			.willReturn(IntStream.range(0, 3).mapToObj(PackageControllerTest::summary).toList());
+
+		MvcResult result = mvc.perform(get("/api/v1/packages").header(DeviceIdFilter.HEADER, DEVICE)
+			.param("sort", "title_asc")
+			.param("limit", "2")).andExpect(status().isOk()).andReturn();
+		String cursor = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.nextCursor");
+		FeedCursor decoded = FeedCursor.decode(cursor, objectMapper);
+		assertThat(decoded)
+			.isEqualTo(new FeedCursor(null, summary(1).id(), summary(1).title().toLowerCase(java.util.Locale.ROOT)));
+
+		mvc.perform(get("/api/v1/packages").header(DeviceIdFilter.HEADER, DEVICE)
+			.param("sort", "title_asc")
+			.param("cursor", cursor)).andExpect(status().isOk());
+		ArgumentCaptor<FeedQuery> captor = ArgumentCaptor.forClass(FeedQuery.class);
+		verify(repository, org.mockito.Mockito.times(2)).findFeed(captor.capture());
+		assertThat(captor.getValue().after()).isEqualTo(decoded);
+	}
+
+	@Test
+	void cursorForADifferentSortIsRejected() throws Exception {
+		String latest = new FeedCursor(Instant.parse("2026-11-08T10:15:00Z"), DEVICE).encode(objectMapper);
+		mvc.perform(get("/api/v1/packages").header(DeviceIdFilter.HEADER, DEVICE)
+			.param("sort", "title_asc")
+			.param("cursor", latest))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details[0].field").value("cursor"))
+			.andExpect(jsonPath("$.error.details[0].code").value("INVALID_CURSOR"));
+		verify(repository, never()).findFeed(any());
+	}
+
+	@Test
 	void invalidParamsAreReportedTogether() throws Exception {
 		mvc.perform(get("/api/v1/packages").header(DeviceIdFilter.HEADER, DEVICE)
 			.param("q", "a")
@@ -134,14 +173,15 @@ class PackageControllerTest {
 			.param("resourceType", "audio")
 			.param("packageType", "visual")
 			.param("sort", "popular")
+			.param("learnt", "maybe")
 			.param("limit", "51")
 			.param("cursor", "garbage!"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
-			.andExpect(jsonPath("$.error.details", hasSize(7)))
+			.andExpect(jsonPath("$.error.details", hasSize(8)))
 			.andExpect(jsonPath("$.error.details[0].field").value("q"))
 			.andExpect(jsonPath("$.error.details[0].code").value("TOO_SHORT"))
-			.andExpect(jsonPath("$.error.details[6].code").value("INVALID_CURSOR"));
+			.andExpect(jsonPath("$.error.details[7].code").value("INVALID_CURSOR"));
 		verify(repository, never()).findFeed(any());
 	}
 
@@ -280,7 +320,7 @@ class PackageControllerTest {
 	private static PackageSummary summary(int i) {
 		return new PackageSummary(UUID.nameUUIDFromBytes(("pkg" + i).getBytes()), "Package " + i, "Science", "video",
 				"text_only", 1000 + i, Instant.parse("2026-11-08T10:15:00Z").minusSeconds(i * 60L).plusNanos(123_000),
-				false, true);
+				false, true, false);
 	}
 
 }

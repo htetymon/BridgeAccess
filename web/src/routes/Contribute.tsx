@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader'
 import Section from '../components/Section'
 import { useMyPackages } from '../lib/api/useMyPackages'
 import { usePackageList } from '../lib/api/usePackageList'
+import { useLearntPackageIds } from '../lib/useLearntPackageIds'
 import { useOnline } from '../lib/useOnline'
 
 /** How many items each section previews; See All shows the rest. */
@@ -30,6 +31,7 @@ export function Component() {
 
   const mine = useMyPackages(PREVIEW)
   const community = usePackageList({ excludeMine: true }, PREVIEW)
+  const learnt = useLearntPackageIds()
 
   // Back online after failing offline: load again without making the learner tap anything.
   const { reload: reloadMine, status: mineStatus } = mine
@@ -105,7 +107,7 @@ export function Component() {
           <ul className="package-list" aria-label="Community packages">
             {community.items.map((pkg) => (
               <li key={pkg.id}>
-                <PackageCard pkg={pkg} />
+                <PackageCard pkg={pkg} learnt={pkg.isLearnt || learnt.has(pkg.id)} />
               </li>
             ))}
           </ul>

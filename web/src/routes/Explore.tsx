@@ -6,6 +6,7 @@ import { usePackageList } from '../lib/api/usePackageList'
 import {
   activeFilterCount,
   excludeDownloadedPackages,
+  LEARNT_FILTERS,
   MAX_QUERY,
   MIN_QUERY,
   noResultsMessage,
@@ -19,18 +20,20 @@ import {
   type ExploreView,
 } from '../lib/explore'
 import { useDownloadedPackageIds } from '../lib/useDownloadedPackageIds'
+import { useLearntPackageIds } from '../lib/useLearntPackageIds'
 
 /**
  * Explore and Download Packages (screen 8, FR-4.1, FR-4.2, FR-4.5): the published catalogue
- * from GET /packages with search, Subject / Resource type / Package type filters and sort,
- * newest first, 20 at a time with Load more. The view lives in the URL, so Back, refresh and
- * shared links keep it. Download comes next (FR-4.3).
+ * from GET /packages with search, Subject / Resource type / Package type / Learnt filters and
+ * Latest / A–Z sort, 20 at a time with Load more. The view lives in the URL, so Back, refresh
+ * and shared links keep it. Download comes next (FR-4.3).
  */
 export function Component() {
   const [params, setParams] = useSearchParams()
   const view = readView(params)
   const list = usePackageList(toListParams(view))
   const downloaded = useDownloadedPackageIds()
+  const learnt = useLearntPackageIds()
   const items = excludeDownloadedPackages(list.items, downloaded)
 
   function change(next: Partial<ExploreView>) {
@@ -76,15 +79,24 @@ export function Component() {
             allLabel="All package types"
             onChange={(v) => change({ packageType: (v || undefined) as ExploreView['packageType'] })}
           />
+          <FilterSelect
+            label="Learnt status"
+            value={view.learnt ?? ''}
+            options={LEARNT_FILTERS}
+            allLabel="All packages"
+            onChange={(v) => change({ learnt: (v || undefined) as ExploreView['learnt'] })}
+          />
         </div>
 
         <div className="sort-row">
-          <SortSelect value="latest_published" options={SORTS} onChange={() => {}} />
+          <SortSelect value={view.sort} options={SORTS} onChange={(sort) => change({ sort })} />
           {filtersActive && (
             <button
               type="button"
               className="link-button"
-              onClick={() => change({ subject: undefined, resourceType: undefined, packageType: undefined })}
+              onClick={() =>
+                change({ subject: undefined, resourceType: undefined, packageType: undefined, learnt: undefined })
+              }
             >
               Clear filters
             </button>
@@ -128,7 +140,7 @@ export function Component() {
             <ul className="package-list" aria-label="Packages">
               {items.map((pkg) => (
                 <li key={pkg.id}>
-                  <PackageCard pkg={pkg} />
+                  <PackageCard pkg={pkg} learnt={pkg.isLearnt || learnt.has(pkg.id)} />
                 </li>
               ))}
             </ul>
