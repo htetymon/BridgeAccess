@@ -1,5 +1,7 @@
 import { NavLink } from 'react-router'
+import Brand from './Brand'
 import { BookIcon, BookmarkIcon, HomeIcon, UploadIcon, type IconProps } from './Icons'
+import ThemeToggle from './ThemeToggle'
 
 type Tab = {
   to: string
@@ -18,6 +20,11 @@ const TABS: Tab[] = [
 export default function BottomNav() {
   return (
     <nav className="bottom-nav" aria-label="Main">
+      {/* Desktop side bar only (hidden on phones and tablets): the logo and theme switch move
+          here from the top of each tab screen. */}
+      <div className="side-nav__brand">
+        <Brand />
+      </div>
       <ul>
         {TABS.map(({ to, label, Icon, end }) => (
           <li key={to}>
@@ -33,6 +40,9 @@ export default function BottomNav() {
           </li>
         ))}
       </ul>
+      <div className="side-nav__foot">
+        <ThemeToggle />
+      </div>
     </nav>
   )
 }

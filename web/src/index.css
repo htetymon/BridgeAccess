@@ -2776,3 +2776,234 @@ p {
 .package-screen__bookmark--on {
   color: var(--color-primary);
 }
+
+/* ------------------------------------------------------- tablet and desktop */
+
+/* The design starts from a phone. Wider screens get more room, not a stretched phone:
+   - tablets (640px and up): a wider frame and package lists in two columns;
+   - desktops (1024px and up): the tab navigation moves to a side bar, and lists fill up to
+     three columns.
+   Screens you read or fill in (a lesson, the quiz, answers, a package page, the create form,
+   onboarding) keep a comfortable reading width and sit in the middle. */
+
+:root {
+  --reading-width: 760px;
+  --side-nav-width: 232px;
+}
+
+.viewer,
+.review,
+.package-screen,
+.screen--narrow,
+.onboarding {
+  width: 100%;
+  max-width: var(--reading-width);
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --app-max-width: 760px;
+    --gutter: 32px;
+  }
+
+  .screen {
+    padding-top: 32px;
+  }
+
+  .package-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* Cards in one row get the same height, with the main action lined up at the bottom. */
+  .package-list > * {
+    display: grid;
+  }
+
+  .package-list .package-card {
+    grid-template-rows: 1fr auto;
+  }
+
+  /* The Previous / Next bar stays as wide as the lesson above it. */
+  .viewer__footer {
+    max-width: var(--reading-width);
+    margin: 0 auto;
+    border-inline: 1px solid var(--color-border);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .bottom-nav {
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .page-header h1 {
+    font-size: 2rem;
+  }
+
+  .page-header--home h1,
+  .page-header--compact h1 {
+    font-size: 1.375rem;
+  }
+}
+
+/* Desktops: use the width. The side bar holds the logo, the tabs and the theme switch, and
+   the tab screen fills the rest of the window, with each section's cards in one row. */
+@media (min-width: 1024px) {
+  :root {
+    --app-max-width: none;
+    --gutter: 40px;
+    --side-nav-width: 240px;
+  }
+
+  /* Screens without the side bar (Explore, See All lists): wide, centred. Reading screens
+     keep their own narrower width (the :where() keeps this rule weaker than theirs). */
+  :where(.screen:not(.screen--tabbed)) {
+    max-width: 1200px;
+    margin-inline: auto;
+  }
+
+  .package-list {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  /* Search and filters do not need the full width of a big screen. */
+  .explore-controls {
+    max-width: var(--reading-width);
+  }
+
+  /* ---- side bar */
+
+  .tab-layout {
+    display: grid;
+    grid-template-columns: var(--side-nav-width) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .bottom-nav {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    inset: auto;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: none;
+    margin: 0;
+    padding: 28px 16px 24px;
+    border-radius: 0;
+    background: var(--color-surface);
+    box-shadow: 1px 0 0 var(--color-border);
+  }
+
+  .side-nav__brand {
+    display: block;
+    padding: 0 8px;
+    margin-bottom: 32px;
+  }
+
+  .side-nav__foot {
+    display: block;
+    margin-top: auto;
+    padding: 0 8px;
+  }
+
+  .bottom-nav ul {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 48px;
+    gap: 4px;
+    height: auto;
+  }
+
+  .bottom-nav__link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 14px;
+    border-radius: var(--radius-control);
+    font-size: 1rem;
+  }
+
+  .bottom-nav__link[aria-current='page'] {
+    background: var(--color-primary-soft);
+  }
+
+  /* The active mark moves from the top edge to the left edge. */
+  .bottom-nav__link[aria-current='page']::before {
+    top: 50%;
+    left: 0;
+    width: 4px;
+    height: 24px;
+    border-radius: 0 4px 4px 0;
+    transform: translateY(-50%);
+  }
+
+  /* ---- tab screen */
+
+  .screen--tabbed {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    align-content: start;
+    max-width: 1400px;
+    padding-top: 36px;
+    padding-bottom: 48px;
+  }
+
+  .screen--tabbed > .section {
+    margin-top: 32px;
+  }
+
+  /* Each tab section previews about 3 packages: auto-fit stretches them across the whole
+     row, so a section is one short strip of cards instead of a tall column. */
+  .screen--tabbed .package-list {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  /* The logo and theme switch are in the side bar now. */
+  .screen--tabbed .brand-bar,
+  .screen--tabbed .page-header__top {
+    display: none;
+  }
+
+  .screen--tabbed .page-header {
+    margin-bottom: 20px;
+  }
+
+  .screen--tabbed .page-header--home h1,
+  .screen--tabbed .page-header--compact h1 {
+    font-size: 1.75rem;
+  }
+
+  .screen--tabbed .quick-actions {
+    margin-bottom: 0;
+  }
+
+  /* A full-width button across a big screen looks like a banner: size it to its text. */
+  .screen--tabbed > .button--block {
+    justify-self: start;
+    width: auto;
+    padding-inline: 32px;
+  }
+
+  /* No bottom bar to float above any more. */
+  .toast {
+    max-width: 480px;
+    bottom: 24px;
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) {
+  .bottom-nav__link:not([aria-current='page']):hover {
+    background: var(--color-subtle);
+  }
+}
+
+/* The side bar's logo and theme switch exist only on desktops. */
+@media (max-width: 1023px) {
+  .side-nav__brand,
+  .side-nav__foot {
+    display: none;
+  }
+}

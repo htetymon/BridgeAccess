@@ -1,85 +1,127 @@
-# Project Story
+# My BridgeAccess Project Story
 
-## What Inspired Me
+## Inspiration
 
-This project comes from my own experience.
+This project comes from my own life.
 
-In 2021, there was a military coup in my country. I live in a rural area, and during that difficult time, I had no internet access for three months.
+In 2021, there was a military coup in my country. I live in a village. For three months, I had no internet.
 
-To keep studying, I had to go to offices and cafes that had Wi-Fi. But even there, the connection was often slow and unstable. Pages took a long time to load, and many times I could not finish what I needed to study before I had to leave.
+To study, I went to offices and cafes with Wi-Fi. But the internet there was often slow. Pages took a long time to open. Many times, I had to leave before I finished my lessons.
 
-I know that many students face the same problem, not only in my country but in many places around the world. Their time online is short, and their connection is weak. This is what inspired me to build this project: a way to help people learn even when the internet is slow or not always available.
+Many other students have the same problem. It happens in my country, and it happens all over the world.
 
-## What It Does
+- About **2.2 billion people** in the world still have no internet. In villages, only **58%** of people use the internet. In cities, it is **85%** ([ITU Facts and Figures 2025](https://www.itu.int/itu-d/reports/statistics/facts-figures-2025/)).
+- About **2 out of 3** school-age children in the world (**1.3 billion** children) have no internet at home. In village homes, it is about **3 out of 4** ([UNICEF and ITU, 2020](https://www.unicef.org/press-releases/two-thirds-worlds-school-age-children-have-no-internet-access-home-new-unicef-itu)).
 
-BridgeAccess is a web app that turns online articles and YouTube videos into small **learning packages**. Each package has a short lesson, key concepts, a quiz, and sometimes a simple diagram. You download a package once, when you have internet, and then you can study it anywhere, even with no connection at all.
+These students have only a short time online, and their internet is weak. So I wanted to build an app that helps people learn, even when the internet is slow or gone.
 
-The tagline is: **Learn more. Use less. Learn anywhere.**
+## What it does
 
-## How I Built It
+BridgeAccess is a web app. It turns online articles and YouTube videos into small **learning packages**.
 
-I split the project into two parts: a backend and a frontend.
+Each package has:
 
-**Backend (server):**
+- a short lesson in simple words,
+- key ideas,
+- a quiz with 5 questions,
+- and sometimes a simple picture or diagram.
 
-- I used **Java 21** and **Spring Boot** to build the API.
-- I stored the data in a **PostgreSQL** database on **Supabase**.
-- I used **Google Gemini** to read the article or video and write the lesson, key concepts and quiz in simple words.
-- I used **jsoup** to read web pages when the user gives only a link.
-- I put the server in a **Docker** container and deployed it on **Render**.
+You download a package once, when you have internet. Then you can study it anywhere, even with no internet at all.
 
-**Frontend (app):**
+- **Explore:** find packages and download them.
+- **Learn:** read the lesson and take the quiz. If you pass, you get a "Learnt" badge.
+- **Contribute:** paste a link to an article or a video. You can also add text or up to 3 pictures. The AI makes a new package. Then other people can use it too.
 
-- I used **React** and **TypeScript**, built with **Vite**.
-- I made it a **Progressive Web App (PWA)**, so people can install it on their phone like a normal app.
-- I used a **service worker** so the app opens even when there is no internet.
-- I used **IndexedDB** (with Dexie) to save packages, progress and quiz results on the phone.
-- I deployed the frontend on **Vercel**.
+You do not need to sign up. The app works like a normal app on your phone.
+
+Our short message is: **Learn more. Use less. Learn anywhere.**
+
+## How we built it
+
+| Part | Tools |
+|---|---|
+| App (frontend) | React, TypeScript, Vite, PWA |
+| Saving on the phone | IndexedDB with Dexie |
+| Server (backend) | Spring Boot (Java 21) |
+| Database | PostgreSQL on Supabase |
+| AI | Google Gemini (only on the server) |
+| Reading web pages | jsoup |
+| Hosting | Docker on Render (server), Vercel (app) |
+
+First, I made the database. It has nine tables.
+
+Next, I built the server step by step: packages, making packages, quizzes, user data, and sync. Each phone gets a secret ID, so users do not need to sign up. I also limited how many requests one phone can send.
 
 **How a package is made:**
 
-1. A user pastes a link to an article or a YouTube video, and can add text or up to 3 images.
-2. The server reads the content and sends it to Gemini.
-3. Gemini writes the lesson, key concepts and exactly 5 quiz questions.
-4. The server checks the result. If something is wrong, it tries once more.
-5. The package is saved, and other learners can now find it and download it.
+1. A user pastes a link. They can add text or up to 3 pictures.
+2. The server reads the page or video and sends it to Gemini.
+3. Gemini writes the lesson, the key ideas, and 5 quiz questions.
+4. The server checks the answer from Gemini. If something is wrong, it asks one more time.
+5. The server saves the package. Now other people can find it and download it.
 
-I also kept the packages very small. Every image is changed to the WebP format and made about 80 KB or less. So a package with the most images has at most:
+Making a package takes time. So the server says "OK, I got it" right away, and does the work in the background. If the server is too busy, the package waits and the server tries again later. If a job gets stuck, the server marks it as failed. So no package says "Processing" forever.
 
-$$
-3 \times 80\ \text{KB} = 240\ \text{KB of images}
-$$
-
-The text is only a few kilobytes, so most packages are much smaller than one photo from a phone camera.
-
-## What I Learned
-
-- **Offline-first is a different way of thinking.** Normally, an app asks the server for data every time. In an offline-first app, the phone is the main place for data, and the server is only used when the internet comes back. I learned how to use service workers, IndexedDB and background sync to make this work.
-- **Every kilobyte matters.** When data is slow or costs money, a big image or a large library makes the app hard to use. I learned to check the size of everything I send.
-- **How to work with AI in a safe way.** AI can make mistakes, or even make up facts. I learned to give it clear rules, to check its answers (for example, that there are exactly 5 questions and each has one correct answer), and to tell it to use only facts from the original source.
-- **How to retry in a smart way.** If a download fails, trying again at once often fails again. I learned to use *exponential backoff with jitter*. After failed try number $n$, the app waits a random time:
+**Small packages.** The text of one package is about 30 KB or less. The server makes every picture smaller (about 80 KB) before it saves it. So a package with the most pictures has at most:
 
 $$
-t_n = r \cdot \min\left(8000,\ 500 \cdot 2^{\,n-1}\right)\ \text{ms}, \qquad r \sim \text{Uniform}(0, 1)
+3 \times 80\ \text{KB} = 240\ \text{KB of pictures}
 $$
 
-So the wait grows like 0.5 s, 1 s, 2 s, 4 s, but never more than 8 s. The random part $r$ stops many phones from trying again at the same moment.
+That is smaller than one photo from a phone camera.
 
-- **Security.** Because the server opens links that users send, someone could try to make it open private addresses inside our network. I learned about this attack (called SSRF) and added protection against it.
+**Downloads in small parts.** If the internet stops, the app keeps the parts it already has. Later, it continues from where it stopped. A package is "Downloaded" only when every part is saved.
 
-## Challenges I Faced
+**Offline study.** When the user studies offline, the app saves their actions in a list. When the internet comes back, the app sends the list to the server.
 
-- **Downloads that got stuck.** On a weak connection, a download could stop in the middle and never finish. I changed the download system so it saves each part, tries again by itself, and continues from where it stopped. A package only counts as "downloaded" when every part is saved.
-- **Reading YouTube videos.** Many videos have no transcript, and YouTube links come in many forms. I had to handle the different link formats and let the AI watch the video directly when there was no transcript.
-- **AI answers in the wrong shape.** Sometimes Gemini returned the wrong number of questions or a broken format. I added checks and one automatic retry, and if it still fails, the user sees a clear message and a Retry button.
-- **Jobs that never finished.** Creating a package takes time, so it runs in the background. Sometimes a job stopped and the package stayed "Processing" forever. I built a small checker that finds these stuck jobs and marks them as failed, so the user can try again.
-- **Keeping data the same on all screens.** The "Learnt" badge and progress sometimes showed different values on different screens. I had to make sure every screen reads from the same saved data.
-- **Slow loading.** The Contribute page took too long to load. I found the slow part and fixed it, because a slow page is even worse on a slow connection.
-- **Free hosting limits.** The free database goes to sleep when nobody uses it. I added a small "keep alive" task so it stays ready for learners.
-- **Little time.** I planned the first version as a 9-day project, so I had to choose carefully what to build first and what to leave for later.
+**Quiz math.** Let $s$ be the number of correct answers, and $n$ be the number of questions.
 
-## What's Next
+$$
+\text{score} = \frac{s}{n} \times 100
+$$
 
-- Audio lessons for learners who prefer listening.
-- Local profiles, so several people can share one phone.
-- Better tools to check the quality of community packages.
+Let $p$ be the pass mark. The user passes when:
+
+$$
+s \times 100 \ge p \times n
+$$
+
+For example, with $n = 5$ questions and a pass mark of $p = 60$, the user needs $s \ge 3$ correct answers.
+
+## Challenges we ran into
+
+- **Sending the same thing twice.** A phone may send the same action again. I made sure this does not make copies or undo progress.
+- **Stuck downloads.** If no data comes for 20 seconds, the app stops and tries again. It keeps the data it already has. A slow download that is still moving is not stopped.
+- **Bad AI answers.** Sometimes Gemini gave the wrong number of questions or a broken answer. The server checks the AI's answers and tries once more. If it still fails, the user sees a clear message.
+- **Unsafe links.** The server opens links from users. Someone could use this to reach private addresses. So the server blocks private addresses. It also checks every page a link sends it to.
+- **Slow pages.** The Contribute page took too long to open. A slow page is even worse on slow internet. I minimized it by waking up the sleeping server as soon as it opens and it shows the list saved on the phone while the new list loads.
+- **Small screen bugs.** The "Learnt" badge looked different on some screens. "Continue Learning" opened the wrong page. One picture did not load. Each fix was small but each one was important.
+
+
+## Accomplishments that we're proud of
+
+- **It really works offline.** After you download a package, you can read the lesson and take the quiz with no internet.
+- **Packages are very small.** Most packages are smaller than one phone photo. This is good for people who pay for each MB of data.
+- **Downloads do not start again from zero.** If the internet stops, the app continues from where it stopped.
+- **Progress is never lost.** Quiz results made offline go to the server later, with no copies and no lost work.
+- **Anyone can add a package.** A user only needs one link. The AI does the rest in a few moments.
+- **No sign-up.** People can start to learn right away.
+- **It is live.** The app and the server are online, and people can use them now.
+- **It is for people like me.** I built the app that I needed in 2021.
+
+## What we learned
+
+- **Offline comes first.** Most apps ask the server for data every time. In my app, the phone is the main place for data. The app saves lessons, progress, and quiz answers on the phone with IndexedDB (and Dexie). It only uses the internet when it can.
+- **Every KB matters.** When the internet is slow or costs money, a big picture or a big file makes the app hard to use. I learned to check the size of everything I send.
+- **Check the phone's work.** The phone marks the quiz. Then the server marks it again. The server decides if the user gets the "Learnt" badge.
+- **Check the AI's work.** AI can make mistakes. I learned to give it clear rules and to check every answer. For example, there must be 5 questions, and each question must have one right answer. I also tell it to use only facts from the article or video.
+- **Try again in a smart way.** If a download fails, trying again right away often fails again. So the app waits a little longer after each failed try.
+- **Keep the server safe.** The app can read a web link. But it only opens public websites. It does not open private or hidden addresses. (This is called SSRF protection.)
+
+## What's next for BridgeAccess
+
+- **Audio lessons**, for people who like to listen.
+- **Many users on one phone**, so a family can share one phone.
+- **Better checks for packages** that people make, so every lesson is good and correct.
+- **More languages**, so more people can learn in their own language.
+- **Test with real users** in villages with slow internet, and make the app better from what they say.

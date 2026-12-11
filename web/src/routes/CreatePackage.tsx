@@ -293,7 +293,7 @@ export function Component() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen screen--narrow">
       <title>{editing ? 'Edit and Retry · BridgeAccess' : 'Create a Package · BridgeAccess'}</title>
       <PageHeader
         title={editing ? 'Edit and Retry' : 'Create a Package'}
