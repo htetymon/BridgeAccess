@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { describeRetryError, statusAnnouncement, type RetryProblem } from '../contribution'
+import { readSavedList, saveList } from '../savedList'
 import { startStatusPolling } from '../statusPoller'
 import { ApiError } from './client'
 import { deletePackage, getMyPackage, listMyPackages, retryPackage, type MyPackage } from './contributions'
@@ -13,7 +14,15 @@ export type MyPackagesState = {
   stalled: ReadonlySet<string>
   /** Latest status change to read out ("… is ready"), for a polite live region. */
   announcement: string
+  /**
+   * The items are the list saved on an earlier visit, because loading the fresh list failed
+   * (offline, or the server did not answer). `reload` tries again.
+   */
+  stale: boolean
 }
+
+/** Where the last first page is kept, per page size (Contribute previews 3, See All shows 20). */
+const storageKey = (limit: number) => `bridgeaccess.myPackages.${limit}`
 
 /**
  * This device's packages (GET /me/packages) for My Contributions, with:
@@ -22,16 +31,26 @@ export type MyPackagesState = {
  * - "Check again" for a package still working after the polling time limit;
  * - retry and delete that update the list at once and roll back if the server refuses.
  * Polling restarts whenever the screen is opened again, as the API doc suggests.
+ *
+ * The last first page is saved on the device and shown at once on the next visit, while the
+ * fresh list loads (a sleeping server can take most of a minute to answer). If that load
+ * fails, the saved list stays on screen with `stale` set instead of an error.
  */
 export function useMyPackages(limit: number) {
-  const [state, setState] = useState<MyPackagesState>({
-    items: [],
-    status: 'loading',
-    error: null,
-    hasMore: false,
-    stalled: new Set(),
-    announcement: '',
+  const [state, setState] = useState<MyPackagesState>(() => {
+    const saved = readSavedList<MyPackage>(storageKey(limit))
+    return {
+      items: saved ?? [],
+      status: saved ? 'ready' : 'loading',
+      error: null,
+      hasMore: false, // no cursor for a saved list: Load more waits for the fresh one
+      stalled: new Set(),
+      announcement: '',
+      stale: false,
+    }
   })
+  /** Whether the items came from the server on this visit (false while showing the saved list). */
+  const fresh = useRef(false)
   const cursor = useRef<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   /** Bumped to restart polling from the start of the schedule (retry, Check again). */
@@ -48,6 +67,7 @@ export function useMyPackages(limit: number) {
     listMyPackages({ limit }, controller.signal).then(
       (page) => {
         cursor.current = page.nextCursor
+        fresh.current = true
         setState((s) => ({
           ...s,
           items: page.items,
@@ -55,15 +75,26 @@ export function useMyPackages(limit: number) {
           error: null,
           hasMore: page.nextCursor !== null,
           stalled: new Set(),
+          stale: false,
         }))
       },
       (e: unknown) => {
-        if (!controller.signal.aborted)
-          setState((s) => ({ ...s, items: [], status: 'error', error: toApiError(e), hasMore: false }))
+        if (controller.signal.aborted) return
+        const saved = fresh.current ? null : readSavedList<MyPackage>(storageKey(limit))
+        setState((s) =>
+          saved
+            ? { ...s, items: saved, status: 'ready', error: null, hasMore: false, stale: true }
+            : { ...s, items: [], status: 'error', error: toApiError(e), hasMore: false, stale: false },
+        )
       },
     )
     return () => controller.abort()
   }, [limit, reloadKey])
+
+  // Keep the first page for the next visit, including later changes (status updates, deletes).
+  useEffect(() => {
+    if (fresh.current && state.status === 'ready') saveList(storageKey(limit), state.items.slice(0, limit))
+  }, [limit, state.status, state.items])
 
   // ---------------------------------------------------------------- polling
   // One poller while anything is processing. It reads the processing IDs fresh each round,
@@ -171,7 +202,8 @@ export function useMyPackages(limit: number) {
   }, [])
 
   const reload = useCallback(() => {
-    setState((s) => ({ ...s, status: 'loading', error: null }))
+    // With a list on screen (the saved one), keep showing it while the fresh one loads.
+    setState((s) => ({ ...s, status: s.items.length > 0 ? s.status : 'loading', error: null }))
     setReloadKey((k) => k + 1)
   }, [])
 

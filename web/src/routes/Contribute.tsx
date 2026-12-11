@@ -5,13 +5,16 @@ import { MyPackageList } from '../components/MyPackageCard'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
 import PageHeader from '../components/PageHeader'
 import Section from '../components/Section'
+import StaleNote from '../components/StaleNote'
 import { useMyPackages } from '../lib/api/useMyPackages'
-import { usePackageList } from '../lib/api/usePackageList'
+import { useSavedPackageList } from '../lib/savedList'
 import { useLearntPackageIds } from '../lib/useLearntPackageIds'
 import { useOnline } from '../lib/useOnline'
 
 /** How many items each section previews; See All shows the rest. */
 const PREVIEW = 3
+const COMMUNITY_KEY = 'bridgeaccess.communityPreview'
+const COMMUNITY_FILTERS = { excludeMine: true }
 
 /**
  * Contribute (screen 9, FR-5.1, FR-5.7, FR-5.8): Create a Package, the device's own packages
@@ -30,16 +33,15 @@ export function Component() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const mine = useMyPackages(PREVIEW)
-  const community = usePackageList({ excludeMine: true }, PREVIEW)
+  // Both lists show what loaded last time at once, then refresh (useSavedPackageList reloads
+  // the community list by itself when the connection returns).
+  const community = useSavedPackageList(COMMUNITY_KEY, COMMUNITY_FILTERS, PREVIEW)
   const learnt = useLearntPackageIds()
 
   // Back online after failing offline: load again without making the learner tap anything.
-  const { reload: reloadMine, status: mineStatus } = mine
-  const { retry: reloadCommunity, status: communityStatus } = community
+  const { reload: reloadMine, status: mineStatus, stale: mineStale } = mine
   useEffect(() => {
-    if (!online) return
-    if (mineStatus === 'error') reloadMine()
-    if (communityStatus === 'error') reloadCommunity()
+    if (online && (mineStatus === 'error' || mineStale)) reloadMine()
   }, [online]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -82,14 +84,17 @@ export function Component() {
         ) : mine.items.length === 0 ? (
           <p className="empty-state">Packages you create will appear here.</p>
         ) : (
-          <MyPackageList
-            items={mine.items}
-            stalled={mine.stalled}
-            announcement={mine.announcement}
-            onRetry={mine.retry}
-            onDelete={mine.remove}
-            onCheckAgain={mine.checkAgain}
-          />
+          <>
+            {mine.stale && <StaleNote online={online} onRetry={mine.reload} />}
+            <MyPackageList
+              items={mine.items}
+              stalled={mine.stalled}
+              announcement={mine.announcement}
+              onRetry={mine.retry}
+              onDelete={mine.remove}
+              onCheckAgain={mine.checkAgain}
+            />
+          </>
         )}
       </Section>
 
@@ -98,19 +103,22 @@ export function Component() {
           <Skeletons count={2} label="Loading community packages" />
         ) : community.status === 'error' ? (
           <SectionError
-            message={online ? community.error?.message : 'Connect to the internet to see community packages.'}
+            message={online ? community.message : 'Connect to the internet to see community packages.'}
             onRetry={online ? community.retry : undefined}
           />
         ) : community.items.length === 0 ? (
           <p className="empty-state">No community packages yet. Yours could be the first.</p>
         ) : (
-          <ul className="package-list" aria-label="Community packages">
-            {community.items.map((pkg) => (
-              <li key={pkg.id}>
-                <PackageCard pkg={pkg} learnt={pkg.isLearnt || learnt.has(pkg.id)} />
-              </li>
-            ))}
-          </ul>
+          <>
+            {community.stale && <StaleNote online={online} />}
+            <ul className="package-list" aria-label="Community packages">
+              {community.items.map((pkg) => (
+                <li key={pkg.id}>
+                  <PackageCard pkg={pkg} learnt={pkg.isLearnt || learnt.has(pkg.id)} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </Section>
     </>

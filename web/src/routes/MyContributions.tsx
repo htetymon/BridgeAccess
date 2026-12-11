@@ -3,8 +3,10 @@ import { UploadIcon } from '../components/Icons'
 import { MyPackageList } from '../components/MyPackageCard'
 import { PackageCardSkeleton } from '../components/PackageCard'
 import PageHeader from '../components/PageHeader'
+import StaleNote from '../components/StaleNote'
 import { useMyPackages } from '../lib/api/useMyPackages'
 import { PAGE_SIZE } from '../lib/api/usePackageList'
+import { useOnline } from '../lib/useOnline'
 
 /**
  * My Contributions, See All: every package this device created, in every status except
@@ -12,6 +14,7 @@ import { PAGE_SIZE } from '../lib/api/usePackageList'
  */
 export function Component() {
   const mine = useMyPackages(PAGE_SIZE)
+  const online = useOnline()
 
   return (
     <main className="screen">
@@ -45,6 +48,7 @@ export function Component() {
           </div>
         ) : (
           <>
+            {mine.stale && <StaleNote online={online} onRetry={mine.reload} />}
             <MyPackageList
               items={mine.items}
               stalled={mine.stalled}
