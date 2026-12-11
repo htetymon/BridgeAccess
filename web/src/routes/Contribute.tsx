@@ -7,19 +7,21 @@ import PageHeader from '../components/PageHeader'
 import Section from '../components/Section'
 import StaleNote from '../components/StaleNote'
 import { useMyPackages } from '../lib/api/useMyPackages'
+import { excludeDownloadedPackages } from '../lib/explore'
 import { useSavedPackageList } from '../lib/savedList'
+import { useDownloadedPackageIds } from '../lib/useDownloadedPackageIds'
 import { useLearntPackageIds } from '../lib/useLearntPackageIds'
 import { useOnline } from '../lib/useOnline'
 
 /** How many items each section previews; See All shows the rest. */
 const PREVIEW = 3
 const COMMUNITY_KEY = 'bridgeaccess.communityPreview'
-const COMMUNITY_FILTERS = { excludeMine: true }
+const COMMUNITY_FILTERS = { excludeMine: true, excludeDownloaded: true }
 
 /**
  * Contribute (screen 9, FR-5.1, FR-5.7, FR-5.8): Create a Package, the device's own packages
- * with their status (Processing, Failed with Retry, or published), and a preview of other
- * contributors' packages. Server data needs a connection; offline, each section says so.
+ * with their status (Processing, Failed with Retry, or published), and a preview of packages
+ * that can still be downloaded. Server data needs a connection; offline, each section says so.
  */
 export function Component() {
   const online = useOnline()
@@ -36,7 +38,9 @@ export function Component() {
   // Both lists show what loaded last time at once, then refresh (useSavedPackageList reloads
   // the community list by itself when the connection returns).
   const community = useSavedPackageList(COMMUNITY_KEY, COMMUNITY_FILTERS, PREVIEW)
+  const downloaded = useDownloadedPackageIds()
   const learnt = useLearntPackageIds()
+  const communityItems = community.status === 'ready' ? excludeDownloadedPackages(community.items, downloaded) : []
 
   // Back online after failing offline: load again without making the learner tap anything.
   const { reload: reloadMine, status: mineStatus, stale: mineStale } = mine
@@ -98,21 +102,21 @@ export function Component() {
         )}
       </Section>
 
-      <Section title="Community Packages" seeAllTo="/explore">
+      <Section title="Download Packages" seeAllTo="/explore">
         {community.status === 'loading' ? (
-          <Skeletons count={2} label="Loading community packages" />
+          <Skeletons count={2} label="Loading packages to download" />
         ) : community.status === 'error' ? (
           <SectionError
-            message={online ? community.message : 'Connect to the internet to see community packages.'}
+            message={online ? community.message : 'Connect to the internet to see packages to download.'}
             onRetry={online ? community.retry : undefined}
           />
-        ) : community.items.length === 0 ? (
-          <p className="empty-state">No community packages yet. Yours could be the first.</p>
+        ) : communityItems.length === 0 ? (
+          <p className="empty-state">No packages to download yet. Check back soon.</p>
         ) : (
           <>
             {community.stale && <StaleNote online={online} />}
-            <ul className="package-list" aria-label="Community packages">
-              {community.items.map((pkg) => (
+            <ul className="package-list" aria-label="Packages to download">
+              {communityItems.map((pkg) => (
                 <li key={pkg.id}>
                   <PackageCard pkg={pkg} learnt={pkg.isLearnt || learnt.has(pkg.id)} />
                 </li>
