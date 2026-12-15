@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { db } from '../lib/db'
 import { syncNow, useSyncStatus } from '../lib/sync'
 import { useLiveQuery } from '../lib/useLiveQuery'
@@ -20,10 +21,11 @@ export default function ConnectionBanner() {
   const pending = useLiveQuery(() => db.outbox.count(), String(sync.version))
   const count = pending.status === 'ready' ? pending.value : 0
   const changes = `${count} ${count === 1 ? 'change' : 'changes'}`
+  const ref = useBannerHeight()
 
   if (!online) {
     return (
-      <div className="connection-banner connection-banner--offline" role="status">
+      <div ref={ref} className="connection-banner connection-banner--offline" role="status">
         <span className="connection-banner__dot" aria-hidden="true" />
         <p>
           You're offline. Downloaded packages still work.
@@ -38,7 +40,7 @@ export default function ConnectionBanner() {
   if (count > 0 && sync.lastError !== undefined) {
     const syncing = sync.state === 'syncing'
     return (
-      <div className="connection-banner connection-banner--pending" role="status">
+      <div ref={ref} className="connection-banner connection-banner--pending" role="status">
         <p>{syncing ? `Syncing ${changes}…` : `Waiting to sync: ${changes}.`}</p>
         {!syncing && (
           <button type="button" className="connection-banner__action" onClick={() => void syncNow()}>
@@ -50,4 +52,29 @@ export default function ConnectionBanner() {
   }
 
   return null
+}
+
+/**
+ * Publishes the banner's height as --banner-height on <html>, so the fixed top bar of each
+ * screen sits just below the banner instead of under it. Removed when the banner goes away.
+ */
+function useBannerHeight() {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const banner = ref.current
+    const root = document.documentElement
+    if (!banner) {
+      root.style.removeProperty('--banner-height')
+      return
+    }
+    const update = () => root.style.setProperty('--banner-height', `${banner.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(banner)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--banner-height')
+    }
+  })
+  return ref
 }

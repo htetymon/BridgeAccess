@@ -277,6 +277,32 @@ p {
 
 /* ------------------------------------------------------------ page header */
 
+/* The top bar of every screen (back button, logo, theme switch) stays at the top while the
+   page scrolls; the big page title scrolls away, so small phones keep room for content.
+   It sits below the connection banner when that shows (ConnectionBanner sets
+   --banner-height), else below the phone's status bar. The wide box-shadow paints the page
+   colour out to the screen edges and up over the status bar, and clip-path stops it
+   covering content below the bar. */
+.page-header__top,
+.brand-bar,
+.package-screen__bar,
+.viewer__bar,
+.review__bar {
+  position: sticky;
+  top: var(--banner-height, env(safe-area-inset-top, 0px));
+  z-index: 15;
+  /* Breathing room above and below the buttons when content scrolls under the bar. */
+  padding-block: 8px;
+  background: var(--color-bg);
+  box-shadow: 0 0 0 100vmax var(--color-bg);
+  clip-path: inset(-100vmax -100vmax 0);
+}
+
+/* Scrolling to a focused control or a link target keeps it clear of the fixed bar. */
+html {
+  scroll-padding-top: calc(var(--banner-height, 0px) + 64px);
+}
+
 .page-header {
   margin-bottom: 24px;
 }
