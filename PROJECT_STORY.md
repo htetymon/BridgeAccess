@@ -15,6 +15,20 @@ Many other students have the same problem. It happens in my country, and it happ
 
 These students have only a short time online, and their internet is weak. So I wanted to build an app that helps people learn, even when the internet is slow or gone.
 
+## The problem
+
+Most learning on the internet is made for fast, always-on internet. Web pages are big. Videos are even bigger. If the internet stops in the middle, you often lose everything and must start again. And when you go home, you cannot study at all.
+
+So for many students, the problem is not "no lessons." The lessons are there. The problem is that they **cannot get the lessons in the short, slow time they have online**.
+
+## Who it is for
+
+- **Students in villages and small towns** with weak or no internet at home.
+- **Students who go to a Wi-Fi place** (a cafe, an office, a library) for a short time and then go home.
+- **People who pay for each MB** of mobile data and must use it carefully.
+- **People with old or cheap phones** that have little storage.
+- **Anyone who wants to share what they know.** They can turn a good article or video into a lesson for others.
+
 ## What it does
 
 BridgeAccess is a web app. It turns online articles and YouTube videos into small **learning packages**.
@@ -35,6 +49,26 @@ You download a package once, when you have internet. Then you can study it anywh
 You do not need to sign up. The app works like a normal app on your phone.
 
 Our short message is: **Learn more. Use less. Learn anywhere.**
+
+## Before and after: one example
+
+Think of me in 2021, at a cafe with slow Wi-Fi. I have 20 minutes, and I want to learn one topic from a **10-minute YouTube video**.
+
+**Before (without BridgeAccess):**
+
+- Even at low quality (360p), a 10-minute video uses about **50 MB** of data.
+- On slow Wi-Fi, the video stops again and again to load. In 20 minutes, I may not finish it.
+- I must stay online for the whole video. When I go home, I have nothing. I cannot watch it again or test myself.
+
+**After (with BridgeAccess):**
+
+- I download the package for the same video. It is about **6–30 KB** of text, and at most about **270 KB** with pictures. Even with pictures, that is almost **200 times smaller** than the video.
+- It downloads in seconds. If the Wi-Fi stops, the download keeps the parts it already has. Later, it continues from where it stopped.
+- At home, with no internet, I read the lesson, learn the key ideas, and take the 5-question quiz. When I get internet again, my result goes to the server, and I get my "Learnt" badge.
+
+**The same is true for articles.** People read articles in a web browser. The browser loads the whole page: big pictures, ads, and scripts. When the internet is gone, the page is gone too, and there is no quiz to check what you learned. BridgeAccess keeps only the lesson, the key ideas, and the quiz, and saves them on the phone.
+
+In the time I used to spend waiting for one video, I can now download many lessons and study them all at home.
 
 ## How we built it
 
@@ -94,9 +128,8 @@ For example, with $n = 5$ questions and a pass mark of $p = 60$, the user needs 
 - **Stuck downloads.** If no data comes for 20 seconds, the app stops and tries again. It keeps the data it already has. A slow download that is still moving is not stopped.
 - **Bad AI answers.** Sometimes Gemini gave the wrong number of questions or a broken answer. The server checks the AI's answers and tries once more. If it still fails, the user sees a clear message.
 - **Unsafe links.** The server opens links from users. Someone could use this to reach private addresses. So the server blocks private addresses. It also checks every page a link sends it to.
-- **Slow pages.** The Contribute page took too long to open. A slow page is even worse on slow internet. I minimized it by waking up the sleeping server as soon as it opens and it shows the list saved on the phone while the new list loads.
-- **Small screen bugs.** The "Learnt" badge looked different on some screens. "Continue Learning" opened the wrong page. One picture did not load. Each fix was small but each one was important.
-
+- **Slow pages.** The Contribute page took too long to open. A slow page is even worse on slow internet. To fix this, the app now wakes up the sleeping server as soon as the page opens. It also shows the list saved on the phone while the new list loads.
+- **Small screen bugs.** The "Learnt" badge looked different on some screens. "Continue Learning" opened the wrong page. One picture did not load. Each fix was small, but each one was important.
 
 ## Accomplishments that we're proud of
 

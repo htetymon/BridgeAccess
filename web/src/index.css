@@ -179,8 +179,16 @@ p {
 
 .app-loading {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
   min-height: 100dvh;
+}
+
+.app-loading__text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
 }
 
 .spinner {
@@ -1906,6 +1914,16 @@ p {
   margin: -4px 0 10px;
   font-size: 0.875rem;
   color: var(--color-muted);
+}
+
+.slow-load-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slow-load-note .spinner--tiny {
+  flex: none;
 }
 
 /* -------------------------------------------------------- package screen */

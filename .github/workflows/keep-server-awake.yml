@@ -1,0 +1,31 @@
+# Keeps the BridgeAccess server on Render from falling asleep.
+#
+# Render's free plan stops a service after about 15 minutes with no requests, and the first
+# request after that waits up to a minute while it starts again. Learners on slow internet
+# should not pay for that wait, so this job calls the cheap health check every 10 minutes.
+#
+# GitHub may start scheduled jobs a few minutes late, so 10 minutes leaves room before the
+# 15-minute limit. GitHub also turns off scheduled jobs after 60 days with no commits to the
+# repository; if that happens, turn it back on in the Actions tab.
+
+name: Keep server awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the health check
+        run: |
+          # Up to 90 seconds: if the server was asleep, this request is what wakes it.
+          curl --fail --silent --show-error --max-time 90 \
+            --retry 2 --retry-delay 10 \
+            -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' \
+            https://bridgeaccess.onrender.com/api/v1/health

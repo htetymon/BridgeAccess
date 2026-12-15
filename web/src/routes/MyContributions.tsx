@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { UploadIcon } from '../components/Icons'
 import { MyPackageList } from '../components/MyPackageCard'
 import { PackageCardSkeleton } from '../components/PackageCard'
+import SlowLoadNote from '../components/SlowLoadNote'
 import PageHeader from '../components/PageHeader'
 import StaleNote from '../components/StaleNote'
 import { useMyPackages } from '../lib/api/useMyPackages'
@@ -22,11 +23,14 @@ export function Component() {
       <PageHeader title="My Contributions" back={{ fallback: '/contribute' }} />
 
       {mine.status === 'loading' && (
-        <div className="package-list" role="status" aria-label="Loading your packages">
-          {Array.from({ length: 4 }, (_, i) => (
-            <PackageCardSkeleton key={i} />
-          ))}
-        </div>
+        <>
+          <SlowLoadNote />
+          <div className="package-list" role="status" aria-label="Loading your packages">
+            {Array.from({ length: 4 }, (_, i) => (
+              <PackageCardSkeleton key={i} />
+            ))}
+          </div>
+        </>
       )}
 
       {mine.status === 'error' && (

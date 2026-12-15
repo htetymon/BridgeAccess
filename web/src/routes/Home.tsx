@@ -3,6 +3,7 @@ import { BookIcon, ChevronRightIcon, UploadIcon } from '../components/Icons'
 import Brand from '../components/Brand'
 import LocalPackageCard from '../components/LocalPackageCard'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
+import SlowLoadNote from '../components/SlowLoadNote'
 import Section from '../components/Section'
 import ThemeToggle from '../components/ThemeToggle'
 import { excludeDownloadedPackages } from '../lib/explore'
@@ -103,7 +104,10 @@ function ExplorePreviewSection() {
       empty={online ? 'No packages yet. Check back soon.' : 'Connect to the internet to explore packages.'}
     >
       {preview.status === 'loading' ? (
-        <Loading />
+        <>
+          <SlowLoadNote />
+          <Loading />
+        </>
       ) : preview.status === 'error' ? (
         <div className="empty-state section-error" role="alert">
           <p>{preview.message}</p>

@@ -24,6 +24,7 @@ import { toggleBookmark } from '../lib/bookmarks'
 import { formatBytes, formatDate, PACKAGE_TYPE_LABEL, RESOURCE_TYPE_LABEL } from '../lib/format'
 import { usePackageScreen, type Cover, type PackageView } from '../lib/packageScreen'
 import { useOnline } from '../lib/useOnline'
+import SlowLoadNote from '../components/SlowLoadNote'
 
 type Tab = 'learn' | 'details'
 
@@ -55,6 +56,7 @@ export function Component() {
         <div className="package-screen__loading" role="status" aria-label="Loading package">
           <div className="skeleton-line skeleton-line--title" />
           <div className="skeleton-line skeleton-line--short" />
+          <SlowLoadNote />
         </div>
       )}
 

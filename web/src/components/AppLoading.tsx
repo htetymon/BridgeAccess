@@ -3,7 +3,7 @@ export default function AppLoading() {
   return (
     <div className="app-loading" role="status">
       <span className="spinner" aria-hidden="true" />
-      <span className="visually-hidden">Loading BridgeAccess</span>
+      <p className="app-loading__text">Getting BridgeAccess ready…</p>
     </div>
   )
 }

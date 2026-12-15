@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router'
 import { FilterSelect, SearchBox, SortSelect } from '../components/ListControls'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
 import PageHeader from '../components/PageHeader'
+import SlowLoadNote from '../components/SlowLoadNote'
 import { usePackageList } from '../lib/api/usePackageList'
 import {
   activeFilterCount,
@@ -105,11 +106,14 @@ export function Component() {
       </search>
 
       {list.status === 'loading' && (
-        <div className="package-list" role="status" aria-label="Loading packages">
-          {Array.from({ length: 4 }, (_, i) => (
-            <PackageCardSkeleton key={i} />
-          ))}
-        </div>
+        <>
+          <SlowLoadNote />
+          <div className="package-list" role="status" aria-label="Loading packages">
+            {Array.from({ length: 4 }, (_, i) => (
+              <PackageCardSkeleton key={i} />
+            ))}
+          </div>
+        </>
       )}
 
       {list.status === 'error' && (

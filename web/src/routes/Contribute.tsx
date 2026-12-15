@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { CheckIcon, InfoIcon, UploadIcon, XIcon } from '../components/Icons'
 import { MyPackageList } from '../components/MyPackageCard'
 import PackageCard, { PackageCardSkeleton } from '../components/PackageCard'
+import SlowLoadNote from '../components/SlowLoadNote'
 import PageHeader from '../components/PageHeader'
 import Section from '../components/Section'
 import StaleNote from '../components/StaleNote'
@@ -79,6 +80,8 @@ export function Component() {
           </button>
         </div>
       )}
+
+      {(mine.status === 'loading' || community.status === 'loading') && <SlowLoadNote />}
 
       <Section title="My Contributions" seeAllTo={mine.items.length > 0 ? '/contribute/mine' : undefined}>
         {mine.status === 'loading' ? (
