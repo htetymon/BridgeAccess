@@ -73,4 +73,5 @@ cd web && npm test   # app
 
 - [Product requirements](BridgeAccess_Product_Requirements_Document.md)
 - [API documentation](BridgeAccess_API_Documentation.md)
+- [AI logs](AI_LOGS.md)
 - [UI design](BridgeAccessUI.pdf)
