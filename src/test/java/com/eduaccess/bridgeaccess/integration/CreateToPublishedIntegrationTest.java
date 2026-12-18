@@ -50,11 +50,18 @@ class CreateToPublishedIntegrationTest extends PostgresIntegrationTest {
 		assertThat(bundle.get("package").get("steps")).hasSize(4);
 		JsonNode questions = bundle.get("quiz").get("questions");
 		assertThat(questions).hasSize(5);
+		java.util.Set<Integer> answerPositions = new java.util.HashSet<>();
 		for (int i = 0; i < 5; i++) {
-			assertThat(questions.get(i).get("position").asInt()).isEqualTo(i + 1);
-			assertThat(questions.get(i).get("correctIndex").asInt()).isEqualTo(i % 4);
-			assertThat(questions.get(i).get("options")).hasSize(4);
+			JsonNode question = questions.get(i);
+			assertThat(question.get("position").asInt()).isEqualTo(i + 1);
+			assertThat(question.get("options")).hasSize(4);
+			// The server reorders the options, but the correct answer stays the same text.
+			int correctIndex = question.get("correctIndex").asInt();
+			assertThat(question.get("options").get(correctIndex).asString())
+				.isEqualTo("Option " + "ABCD".charAt(i % 4) + i);
+			answerPositions.add(correctIndex);
 		}
+		assertThat(answerPositions).containsExactlyInAnyOrder(0, 1, 2, 3);
 		JsonNode images = bundle.get("images");
 		assertThat(images).hasSize(1);
 		assertThat(images.get(0).get("mimeType").asString()).isIn("image/webp", "image/jpeg");

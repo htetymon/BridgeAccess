@@ -29,7 +29,7 @@ You need **Java 21**, **Node.js** and a **PostgreSQL** database (for example, Su
 
 ### 1. Set up the database
 
-Run `bridgeaccess_schema_full.sql` on your database. Then run `bridgeaccess_migration_5_quiz_questions_category.sql`.
+Run `bridgeaccess_schema_full.sql` on your database. Then run `bridgeaccess_migration_5_quiz_questions_category.sql` and `bridgeaccess_migration_6_balance_quiz_answers.sql`.
 
 ### 2. Start the server
 

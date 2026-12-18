@@ -50,7 +50,7 @@ class DefaultPackageGeneratorTest {
 	private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
 	private final DefaultPackageGenerator generator = new DefaultPackageGenerator(this.repository,
-			this.sourceTextResolver, this.lessonGenerator, this.imageProcessor, this.objectMapper);
+			this.sourceTextResolver, this.lessonGenerator, new QuizShuffler(), this.imageProcessor, this.objectMapper);
 
 	@BeforeEach
 	void publishes() {

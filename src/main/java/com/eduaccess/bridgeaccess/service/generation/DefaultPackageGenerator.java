@@ -37,15 +37,19 @@ class DefaultPackageGenerator implements PackageGenerator {
 
 	private final LessonGenerator lessonGenerator;
 
+	private final QuizShuffler quizShuffler;
+
 	private final PackageImageProcessor imageProcessor;
 
 	private final ObjectMapper objectMapper;
 
 	DefaultPackageGenerator(GenerationRepository repository, SourceTextResolver sourceTextResolver,
-			LessonGenerator lessonGenerator, PackageImageProcessor imageProcessor, ObjectMapper objectMapper) {
+			LessonGenerator lessonGenerator, QuizShuffler quizShuffler, PackageImageProcessor imageProcessor,
+			ObjectMapper objectMapper) {
 		this.repository = repository;
 		this.sourceTextResolver = sourceTextResolver;
 		this.lessonGenerator = lessonGenerator;
+		this.quizShuffler = quizShuffler;
 		this.imageProcessor = imageProcessor;
 		this.objectMapper = objectMapper;
 	}
@@ -70,6 +74,8 @@ class DefaultPackageGenerator implements PackageGenerator {
 		catch (GenerationFailedException ex) {
 			throw videoFailure(videoUrl, ex);
 		}
+		// Gemini favours some answer positions; the server picks balanced ones instead.
+		lesson = this.quizShuffler.shuffle(lesson);
 		// After the lesson, so a package that fails validation costs no image work.
 		this.imageProcessor.process(claim);
 
