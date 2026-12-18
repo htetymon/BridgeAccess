@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
-/** A saved choice, or the system preference on a first visit. */
+/** A saved choice, or dark on a first visit. */
 export type Theme = 'light' | 'dark'
 
+const DEFAULT_THEME: Theme = 'dark'
 const STORAGE_KEY = 'bridgeaccess.theme'
 const listeners = new Set<() => void>()
 let current: Theme | null = null
@@ -17,12 +18,8 @@ function readStored(): Theme | null {
   }
 }
 
-function systemTheme(): Theme {
-  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light'
-}
-
 function resolve(): Theme {
-  return readStored() ?? systemTheme()
+  return readStored() ?? DEFAULT_THEME
 }
 
 function apply(theme: Theme) {
@@ -39,23 +36,15 @@ function emit() {
 }
 
 /**
- * Reads the saved theme (or the system preference) and applies it. The inline script in
- * index.html does the same before the first paint, so there is no flash; this keeps the
- * in-memory state in sync and follows system changes when no explicit choice is saved.
+ * Reads the saved theme (dark if none) and applies it. The inline script in index.html does
+ * the same before the first paint, so there is no flash; this keeps the in-memory state in
+ * sync, including when another tab changes the choice.
  */
 export function initTheme() {
   current = resolve()
   apply(current)
   if (watching) return
   watching = true
-
-  window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener('change', () => {
-    if (readStored() === null) {
-      current = systemTheme()
-      apply(current)
-      emit()
-    }
-  })
 
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY) return
@@ -67,7 +56,7 @@ export function initTheme() {
 
 export function getTheme(): Theme {
   if (current === null) initTheme()
-  return current ?? 'light'
+  return current ?? DEFAULT_THEME
 }
 
 export function setTheme(theme: Theme) {
@@ -86,7 +75,7 @@ export function toggleTheme() {
 }
 
 export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, getTheme, () => 'light')
+  return useSyncExternalStore(subscribe, getTheme, () => DEFAULT_THEME)
 }
 
 function subscribe(onChange: () => void) {
